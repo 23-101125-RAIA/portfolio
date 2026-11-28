@@ -1,0 +1,105 @@
+.cs-root {
+  --cs-green: #1c573a;
+  --cs-gold: #c9a227;
+  --cs-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  position: relative;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100vh;
+  min-height: 560px;
+  padding: 0 24px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.cs-drop {
+  flex: none;
+  width: fit-content;
+  height: min(52vh, 600px);
+  animation: cs-lower 1.6s cubic-bezier(0.3, 1.35, 0.5, 1) 0.2s backwards;
+}
+
+.cs-swing {
+  height: 100%;
+  transform-origin: 50% 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  will-change: rotate;
+}
+
+.cs-swing.is-grabbed {
+  cursor: grabbing;
+}
+
+.cs-watch {
+  display: block;
+  width: auto;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 14px 12px rgba(60, 40, 10, 0.3));
+}
+
+.cs-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3.5vh;
+  padding-bottom: 5vh;
+}
+
+.cs-title {
+  margin: 0;
+  color: var(--cs-green);
+  font-family: 'Aestera - Personal use';
+  font-size: clamp(34px, min(5.6vw, 9vh), 110px);
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.1;
+  text-align: center;
+  animation: cs-reveal 1.8s var(--cs-out) 1.7s backwards;
+}
+
+.cs-action {
+  margin-top: 1.4vh;
+  animation: cs-fade-up 1s var(--cs-out) 3s backwards;
+}
+
+@keyframes cs-lower {
+  from {
+    translate: 0 -105%;
+  }
+}
+
+@keyframes cs-reveal {
+  from {
+    opacity: 0;
+    color: #b9d9c6;
+    translate: 0 -70px;
+  }
+  45% {
+    opacity: 1;
+    color: #7fb897;
+  }
+}
+
+@keyframes cs-fade-up {
+  from {
+    opacity: 0;
+    translate: 0 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-drop,
+  .cs-title,
+  .cs-action {
+    animation: none;
+  }
+}

@@ -14,6 +14,8 @@ import Exhibition from './pages/Exhibition';
 import Timeline from './pages/Timeline';
 import Tools from './pages/Tools';
 import Gallery from './pages/Gallery';
+import Projects from './pages/Projects';
+import Catagorys from './pages/Categories';
 
 
 
@@ -29,9 +31,9 @@ const Routess = () => {
           <Route path="/preloader" element={<Preloader />} />
           <Route path="/error" element={<Error />} />
           <Route path="/gallery" element={<Gallery />} />
-          {/* <Route path="/categories" element={<Categories />} /> */}
+          <Route path="/categories" element={<Catagorys />} />
           <Route path="/timeline" element={<Timeline />} />
-          {/* <Route path="/projects" element={<Projects />} /> */}
+          <Route path="/projects" element={<Projects />} />
           {/* <Route path="/project-details" element={<ProjectDetails />} /> */}
           <Route path="/tools" element={<Tools/>} />
           <Route path="/experiments" element={<Code />} />

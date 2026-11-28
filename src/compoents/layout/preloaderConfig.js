@@ -12,7 +12,7 @@ export const PAGE_NAMES = {
     '/': 'ENTRY GATE',
     '/error': 'ERROR',
     '/gallery': 'Gallery',
-    '/categories': 'CATEGORIES',
+    '/categories': 'CATEGORY',
     '/timeline': 'TIMELINE',
     '/projects': 'PROJECTS',
     '/project-details': ' DETAILS',

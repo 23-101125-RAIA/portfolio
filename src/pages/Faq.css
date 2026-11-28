@@ -153,12 +153,12 @@
 
 .faq__flower--left {
   left: 0;
-  bottom: 80px;
+  bottom: 160px;
 }
 
 .faq__flower--right {
   right: 0;
-  top: 180px;
+  top: 300px;
 }
 
 .lens {
@@ -178,7 +178,7 @@
 
 .lens--left {
   left: -10px;
-  top: 449.98px;
+  top: 609.98px;
 }
 
 .lens--right {

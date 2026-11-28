@@ -24,6 +24,13 @@ const CV_LINK = '';
 
 const cardFronts = [cardFrontOne, cardFrontTwo, cardFrontThree];
 
+const DEG = Math.PI / 180;
+const LOCKET_PERIOD = 4.5;
+const LOCKET_DAMPING = 0.5;
+const LOCKET_MAX_ANGLE = 70;
+const LOCKET_MAX_SPEED = 6;
+const LOCKET_READY_MS = 2500;
+
 const useInView = (threshold = 0.2) => {
   const ref = useRef(null);
   const [visible, setVisible] = useState(false);
@@ -44,6 +51,194 @@ const useInView = (threshold = 0.2) => {
   return [ref, visible];
 };
 
+const readCssAngle = (node) => {
+  const style = getComputedStyle(node);
+  let angle = 0;
+
+  if (style.transform && style.transform !== 'none') {
+    const matrix = new DOMMatrix(style.transform);
+    angle += Math.atan2(matrix.b, matrix.a);
+  }
+
+  if (style.rotate && style.rotate !== 'none') {
+    const value = parseFloat(style.rotate);
+    if (!Number.isNaN(value)) angle += value * DEG;
+  }
+
+  return angle;
+};
+
+const useLocketDrag = (wrapRef) => {
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    const swing = wrap ? wrap.querySelector('.about-locket__swing') : null;
+    if (!wrap || !swing) return undefined;
+
+    const w0 = (2 * Math.PI) / LOCKET_PERIOD;
+    const physics = {
+      angle: 0,
+      velocity: 0,
+      dragging: false,
+      ready: false,
+      lastAngle: 0,
+      lastTime: 0,
+      offset: 0,
+      pivotX: 0,
+      pivotY: 0,
+      origin: null
+    };
+
+    let frame = 0;
+    let last = 0;
+
+    const apply = () => {
+      wrap.style.rotate = `${physics.angle / DEG}deg`;
+    };
+
+    const tick = (now) => {
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+
+      physics.velocity += (-w0 * w0 * Math.sin(physics.angle) - LOCKET_DAMPING * physics.velocity) * dt;
+      physics.angle += physics.velocity * dt;
+
+      if (Math.abs(physics.angle) < 0.0003 && Math.abs(physics.velocity) < 0.003) {
+        physics.angle = 0;
+        physics.velocity = 0;
+        wrap.style.rotate = '';
+        frame = 0;
+        return;
+      }
+
+      apply();
+      frame = requestAnimationFrame(tick);
+    };
+
+    const run = () => {
+      if (frame) return;
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    };
+
+    const measure = () => {
+      const previous = wrap.style.rotate;
+      wrap.style.rotate = 'none';
+      const wrapRect = wrap.getBoundingClientRect();
+
+      if (!physics.origin || (physics.angle === 0 && physics.velocity === 0)) {
+        const swingRect = swing.getBoundingClientRect();
+        const [originX, originY] = getComputedStyle(swing).transformOrigin.split(' ').map(parseFloat);
+        const cssAngle = readCssAngle(swing);
+        const dx = swing.offsetWidth / 2 - originX;
+        const dy = swing.offsetHeight / 2 - originY;
+        const pivotX = swingRect.left + swingRect.width / 2 - (dx * Math.cos(cssAngle) - dy * Math.sin(cssAngle));
+        const pivotY = swingRect.top + swingRect.height / 2 - (dx * Math.sin(cssAngle) + dy * Math.cos(cssAngle));
+
+        physics.origin = { x: pivotX - wrapRect.left, y: pivotY - wrapRect.top };
+        wrap.style.transformOrigin = `${physics.origin.x}px ${physics.origin.y}px`;
+      }
+
+      wrap.style.rotate = previous;
+      physics.pivotX = wrapRect.left + physics.origin.x;
+      physics.pivotY = wrapRect.top + physics.origin.y;
+    };
+
+    const dragTo = (event) => {
+      const dx = event.clientX - physics.pivotX;
+      const dy = Math.max(event.clientY - physics.pivotY, 20);
+
+      let angle = Math.atan2(-dx, dy) - physics.offset;
+      angle = Math.max(-LOCKET_MAX_ANGLE * DEG, Math.min(LOCKET_MAX_ANGLE * DEG, angle));
+
+      const now = performance.now();
+      const elapsed = (now - physics.lastTime) / 1000;
+
+      if (elapsed > 0) {
+        const speed = (angle - physics.lastAngle) / elapsed;
+        physics.velocity = physics.velocity * 0.6 + speed * 0.4;
+      }
+
+      physics.angle = angle;
+      physics.lastAngle = angle;
+      physics.lastTime = now;
+      apply();
+    };
+
+    const handleDown = (event) => {
+      if (!physics.ready) return;
+
+      cancelAnimationFrame(frame);
+      frame = 0;
+
+      measure();
+      physics.offset = readCssAngle(swing);
+      swing.style.animationPlayState = 'paused';
+      swing.style.cursor = 'grabbing';
+      swing.setPointerCapture(event.pointerId);
+
+      physics.dragging = true;
+      physics.velocity = 0;
+      physics.lastAngle = physics.angle;
+      physics.lastTime = performance.now();
+      dragTo(event);
+    };
+
+    const handleMove = (event) => {
+      if (!physics.dragging) return;
+      dragTo(event);
+    };
+
+    const handleEnd = (event) => {
+      if (!physics.dragging) return;
+
+      if (swing.hasPointerCapture(event.pointerId)) {
+        swing.releasePointerCapture(event.pointerId);
+      }
+
+      if (performance.now() - physics.lastTime > 80) physics.velocity = 0;
+      physics.velocity = Math.max(-LOCKET_MAX_SPEED, Math.min(LOCKET_MAX_SPEED, physics.velocity));
+      physics.dragging = false;
+      swing.style.cursor = 'grab';
+      swing.style.animationPlayState = '';
+      run();
+    };
+
+    const markReady = () => {
+      if (physics.ready) return;
+      physics.ready = true;
+      swing.style.pointerEvents = 'auto';
+      swing.style.cursor = 'grab';
+      swing.style.touchAction = 'none';
+      swing.style.userSelect = 'none';
+    };
+
+    const readyTimer = setTimeout(markReady, LOCKET_READY_MS);
+
+    wrap.addEventListener('animationend', markReady);
+    swing.addEventListener('pointerdown', handleDown);
+    swing.addEventListener('pointermove', handleMove);
+    swing.addEventListener('pointerup', handleEnd);
+    swing.addEventListener('pointercancel', handleEnd);
+
+    return () => {
+      clearTimeout(readyTimer);
+      cancelAnimationFrame(frame);
+      wrap.removeEventListener('animationend', markReady);
+      swing.removeEventListener('pointerdown', handleDown);
+      swing.removeEventListener('pointermove', handleMove);
+      swing.removeEventListener('pointerup', handleEnd);
+      swing.removeEventListener('pointercancel', handleEnd);
+      wrap.style.rotate = '';
+      wrap.style.transformOrigin = '';
+      swing.style.pointerEvents = '';
+      swing.style.cursor = '';
+      swing.style.touchAction = '';
+      swing.style.userSelect = '';
+      swing.style.animationPlayState = '';
+    };
+  }, [wrapRef]);
+};
+
 const renderHeading = (text) =>
   text.split(' ').map((word, index) => (
     <React.Fragment key={`${word}-${index}`}>
@@ -51,6 +246,17 @@ const renderHeading = (text) =>
       <span className={/^(designer|art)\W*$/i.test(word) ? 'about-title__accent' : undefined}>{word}</span>
     </React.Fragment>
   ));
+
+const AboutLocket = () => {
+  const wrapRef = useRef(null);
+  useLocketDrag(wrapRef);
+
+  return (
+    <div className="about-locket" ref={wrapRef}>
+      <img className="about-locket__swing" src={locketImage} alt="Portrait locket" draggable="false" />
+    </div>
+  );
+};
 
 const AboutHero = ({ about }) => (
   <section className="about-hero">
@@ -68,9 +274,7 @@ const AboutHero = ({ about }) => (
       <img src={ribbonRightImage} alt="" />
     </div>
 
-    <div className="about-locket">
-      <img className="about-locket__swing" src={locketImage} alt="Portrait locket" />
-    </div>
+    <AboutLocket />
 
     <div className="about-title-wrap">
       <img className="about-star about-star--left" src={starImage} alt="" />
