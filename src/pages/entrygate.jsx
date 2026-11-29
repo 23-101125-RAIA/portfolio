@@ -1,28 +1,87 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import PeelTicket from '../compoents/common/PeelTicket';
 import { usePreloader } from '../compoents/layout/PreloaderProvider';
 import ticket from '../assets/imgs/ticket.png';
+import logo from '../assets/imgs/logp.png';
+import logoR from '../assets/imgs/logo-r.png';
+import logoA1 from '../assets/imgs/logo-a1.png';
+import logoI from '../assets/imgs/logo-i.png';
+import logoA2 from '../assets/imgs/logo-a2.png';
+import logoStar from '../assets/imgs/logo-star.png';
 import './entrygate.css';
 import '../genarel.css';
 
 const GALLERY_PATH = '/gallery';
 
+const TIMELINE = {
+    exit: 4600,
+    ticket: 5750
+};
+
+const LOGO_PARTS = [
+    { key: 'r', src: logoR },
+    { key: 'a1', src: logoA1 },
+    { key: 'i', src: logoI },
+    { key: 'a2', src: logoA2 },
+    { key: 'star', src: logoStar }
+];
+
+const GLINTS = ['g1', 'g2', 'g3', 'g4', 'g5'];
+
 const Entrygate = () => {
     const { go } = usePreloader();
     const [grabbed, setGrabbed] = useState(false);
+    const [stage, setStage] = useState('intro');
+
+    useEffect(() => {
+        const timers = Object.entries(TIMELINE).map(([name, delay]) =>
+            setTimeout(() => setStage(name), delay)
+        );
+
+        return () => timers.forEach(clearTimeout);
+    }, []);
 
     const handleTear = () => go(GALLERY_PATH, 'Gallery');
 
     return (
         <div className="bk entrygate">
-            <div className="entrygate-ticket">
-                <PeelTicket src={ticket} alt="Digital portfolio ticket, tear to enter" onGrab={setGrabbed} onTear={handleTear} />
-            </div>
-            <div className="entrygate-caption">
-                <p className={`entrygate-text${grabbed ? ' is-hidden' : ''}`}>
-                    — Drag across the perforated edge to unseal the gallery —
-                </p>
-            </div>
+            {stage !== 'ticket' && (
+                <div
+                    className={`engraved-logo${stage === 'exit' ? ' is-leaving' : ''}`}
+                    style={{ '--logo': `url(${logo})` }}
+                    role="img"
+                    aria-label="RAIA logo"
+                >
+                    {LOGO_PARTS.map(({ key, src }) => (
+                        <div
+                            key={key}
+                            className={`logo-part is-${key}`}
+                            style={{ '--mask': `url(${src})` }}
+                        >
+                            <i className="logo-groove" />
+                            <i className="logo-floor" />
+                            <i className="logo-leaf" />
+                        </div>
+                    ))}
+                    <i className="logo-shine" />
+                    {GLINTS.map((key) => (
+                        <i key={key} className={`logo-glint is-${key}`} />
+                    ))}
+                </div>
+            )}
+
+            {stage === 'ticket' && (
+                <>
+                    <div className="entrygate-ticket">
+                        <PeelTicket src={ticket} alt="Digital portfolio ticket, tear to enter" onGrab={setGrabbed} onTear={handleTear} />
+                    </div>
+                    <div className="entrygate-caption">
+                        <p className={`entrygate-text${grabbed ? ' is-hidden' : ''}`}>
+                            — Drag across the perforated edge to unseal the gallery —
+                        </p>
+                    </div>
+                </>
+            )}
         </div>
     );
 };

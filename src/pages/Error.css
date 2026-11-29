@@ -65,6 +65,7 @@
   }
 
   .error-page {
+    flex: 1 0 auto;
     min-height: var(--rh);
     gap: calc(107 * var(--u));
     padding: calc(200 * var(--u)) calc(200 * var(--u)) 0;

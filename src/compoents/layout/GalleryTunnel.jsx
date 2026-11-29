@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import GalleryFrame from './GalleryFrame';
+import { getFrame } from './galleryLayout';
 import VintageButton from '../common/VintageButton';
 
 const DEPTH_GAP = 650;
@@ -121,7 +122,7 @@ const GalleryTunnel = ({ items, startIndex = 0, onExit }) => {
               className={`gallery-tunnel__item ${isRight ? 'is-right' : ''}`}
               style={{ transform: `translate3d(${x}, -50%, ${z}px)`, ...look.style }}
             >
-              <GalleryFrame src={item.image_url} alt={item.title} />
+              <GalleryFrame frame={getFrame(i)} photo={item.image_url} alt={item.title} />
               <div className="gallery-tunnel__caption">
                 {no && <p className="gallery-tunnel__no">{no}</p>}
                 <h2 className="gallery-tunnel__title">{name}</h2>

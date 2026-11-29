@@ -365,7 +365,7 @@
 
 .bkk .cat-back {
   position: absolute;
-bottom: 10px;
+  bottom: 10px;
   left: 8vw;
   z-index: 3;
   opacity: 0;
@@ -567,59 +567,157 @@ bottom: 10px;
   }
 }
 
-@media (max-width: 900px) {
+@media (min-width: 320px) and (max-width: 1365px) {
   .bkk {
-    --cat-title-size: clamp(28px, 6vw, 44px);
-    --cat-desc-size: clamp(15px, 2.4vw, 20px);
-    --cat-detail-desc-size: clamp(18px, 2.4vw, 24px);
+    --vw: calc(var(--rw) / 100);
+    --cat-title-size: max(20px, calc(2.8 * var(--vw)));
+    --cat-desc-size: max(10px, calc(1.25 * var(--vw)));
+    --cat-detail-desc-size: max(10px, calc(1.25 * var(--vw)));
+    min-height: var(--rh);
   }
 
   .bkk .cat-stage {
-    padding-top: 150px;
+    padding: calc(200 * var(--u)) 0 0;
+  }
+
+  .bkk .cat-script {
+    width: calc(22 * var(--vw));
+  }
+
+  .bkk .cat-script-right {
+    right: calc(-5 * var(--vw));
+  }
+
+  .bkk .cat-script-left {
+    left: calc(-6 * var(--vw));
   }
 
   .bkk .cat-lantern {
-    top: 150px;
-    width: 22vw;
-    opacity: 0.6;
+    top: calc(200 * var(--u));
+    width: calc(18 * var(--vw));
+    max-width: calc(460 * var(--u));
+  }
+
+  .bkk .cat-heading {
+    max-width: calc(92 * var(--vw));
+  }
+
+  .bkk .cat-sun {
+    margin: 0 auto calc(-14 * var(--u));
+  }
+
+  .bkk .cat-menu-button {
+    gap: calc(10 * var(--u));
+    border-radius: calc(4 * var(--u)) calc(4 * var(--u)) calc(24 * var(--u)) calc(24 * var(--u));
+    box-shadow: inset 0 calc(-3 * var(--u)) 0 rgba(0, 0, 0, 0.22), 0 calc(6 * var(--u)) calc(12 * var(--u)) rgba(80, 0, 0, 0.3);
+  }
+
+  .bkk .cat-menu-list {
+    top: calc(100% + 8 * var(--u));
+    padding: calc(8 * var(--u));
+    border-radius: calc(14 * var(--u));
+    box-shadow: 0 calc(14 * var(--u)) calc(30 * var(--u)) rgba(28, 87, 58, 0.25);
+    font-size: max(10px, calc(16 * var(--u)));
+    transform: translateY(calc(-8 * var(--u)));
+  }
+
+  .bkk .cat-menu-list.is-open {
+    transform: translateY(0);
+  }
+
+  .bkk .cat-menu-item {
+    padding: calc(8 * var(--u)) calc(14 * var(--u));
+    border-radius: calc(8 * var(--u));
+    font-size: max(10px, calc(1.25 * var(--vw)));
   }
 
   .bkk .cat-intro {
-    width: 80vw;
+    width: min(calc(32 * var(--vw)), calc(620 * var(--u)));
+    min-width: calc(280 * var(--u));
+    margin-top: calc(8 * var(--u));
+  }
+
+  .bkk .cat-divider {
+    width: min(calc(22 * var(--vw)), calc(420 * var(--u)));
+    min-width: calc(180 * var(--u));
+    margin: calc(10 * var(--u)) 0 0;
+  }
+
+  .bkk .cat-cabinet-wrap {
+    min-height: var(--rh);
+    margin-top: calc(40 * var(--u));
+    padding: calc(40 * var(--u)) 0;
   }
 
   .bkk .cat-cabinet {
-    width: min(92vw, calc((100vh - 80px) * var(--cabinet-ratio, 1)));
+    width: min(calc(75 * var(--vw)), calc((var(--rh) - 80 * var(--u)) * var(--cabinet-ratio, 1)), calc(1400 * var(--u)));
+  }
+
+  .bkk .cat-key-name {
+    font-size: clamp(10px, 2.4cqw, 28px);
+  }
+
+  .bkk .cat-detail-view {
+    padding: calc(100 * var(--u)) 0;
   }
 
   .bkk .cat-back {
-    left: 6vw;
+    bottom: calc(10 * var(--u));
+    left: calc(8 * var(--vw));
   }
 
   .bkk .cat-detail {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    width: 88vw;
-    padding-top: 90px;
-  }
-
-  .bkk .cat-detail-text {
-    align-items: center;
-    text-align: center;
-  }
-
-  .bkk .cat-actions {
-    justify-content: center;
+    gap: calc(5 * var(--vw));
+    width: calc(78 * var(--vw));
   }
 
   .bkk .cat-fly {
-    height: min(clamp(300px, 70vw, 460px), 50vh);
+    height: min(calc(38 * var(--vw)), calc(var(--rh) - 220 * var(--u)));
   }
-}
 
-@media (max-width: 560px) {
-  .bkk .cat-lantern {
-    display: none;
+  .bkk .cat-key-large .cat-key-name {
+    font-size: max(10px, calc(3.3 * var(--vw)));
+  }
+
+  .bkk .cat-detail-text {
+    gap: calc(30 * var(--u));
+    translate: 0 calc(12 * var(--u));
+  }
+
+  .bkk .cat-actions {
+    gap: calc(14 * var(--u));
+    margin-top: calc(8 * var(--u));
+  }
+
+  @keyframes cat-drop-in {
+    from {
+      opacity: 0;
+      translate: 0 calc(-40 * var(--u));
+      filter: blur(6px);
+    }
+  }
+
+  @keyframes cat-fade-up {
+    from {
+      opacity: 0;
+      translate: 0 calc(24 * var(--u));
+    }
+  }
+
+  @keyframes cat-rise {
+    from {
+      opacity: 0;
+      translate: 0 calc(90 * var(--u));
+      scale: 0.94;
+    }
+  }
+
+  @keyframes cat-key-drop {
+    from {
+      opacity: 0;
+      translate: 0 calc(-60 * var(--u));
+      rotate: -16deg;
+    }
   }
 }
 

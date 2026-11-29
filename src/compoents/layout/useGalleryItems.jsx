@@ -12,7 +12,7 @@ const useGalleryItems = () => {
     const load = async () => {
       const { data, error: queryError } = await supabase
         .from('gallery')
-        .select('gallery_id, title, subtitle, description, image_url, display_order')
+        .select('gallery_id, display_order, title, category, subtitle:category, description, image_url')
         .order('display_order', { ascending: true });
 
       if (cancelled) return;

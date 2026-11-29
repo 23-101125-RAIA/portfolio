@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree, useLoader } from '@react-three/fiber';
 import { TeleportTarget, XROrigin, useXR } from '@react-three/xr';
 import {
@@ -10,7 +10,8 @@ import {
   Vector3,
   VideoTexture,
 } from 'three';
-import useImageTexture from './useImageTexture';
+import useFramedTexture from './useFramedTexture';
+import { getFrame } from './galleryLayout';
 import VRText from './VRText';
 import wallImg from '../../assets/imgs/wall.png';
 import patternImg from '../../assets/imgs/bg-pattern.png';
@@ -66,7 +67,6 @@ const splitTitle = (title = '') => {
   const [no, ...rest] = title.split(' / ');
   return rest.length ? { no, name: rest.join(' / ') } : { no: '', name: title };
 };
-
 const useTiledTexture = (url, width, height, tileHeight) => {
   const base = useLoader(TextureLoader, url);
   const gl = useThree((state) => state.gl);
@@ -250,7 +250,7 @@ const VRFrame = ({ texture, width, height, y }) => {
 };
 
 const VRItem = ({ item, index }) => {
-  const texture = useImageTexture(item.image_url);
+  const texture = useFramedTexture(getFrame(index), item.image_url);
   const isLeft = index % 2 === 0;
   const direction = isLeft ? 1 : -1;
   const align = isLeft ? 'left' : 'right';
@@ -382,6 +382,16 @@ const DesktopRig = ({ minZ }) => {
 const VRScene = ({ items }) => {
   const [origin, setOrigin] = useState([0, 0, START_Z]);
 
+  useLayoutEffect(() => {
+    const root = document.getElementById('root');
+    if (!root) return undefined;
+    root.style.scrollBehavior = 'auto';
+    root.scrollTop = 0;
+    return () => {
+      root.style.scrollBehavior = '';
+    };
+  }, []);
+
   const endZ = -(FIRST_Z + Math.max(0, items.length - 1) * SPACING + 5);
   const length = BACK_Z - endZ;
   const centerZ = (BACK_Z + endZ) / 2;
@@ -437,8 +447,6 @@ const VRScene = ({ items }) => {
       {items.map((item, index) => (
         <VRItem key={item.gallery_id} item={item} index={index} />
       ))}
-
-     
     </>
   );
 };

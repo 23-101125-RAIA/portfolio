@@ -87,6 +87,7 @@
 .projects-list li {
   animation: projects-rise 0.8s cubic-bezier(0.2, 0.9, 0.3, 1) var(--delay, 0s) backwards;
 }
+
 .projects-box {
   position: relative;
   isolation: isolate;
@@ -178,7 +179,7 @@
 }
 
 .projects-loading-text {
-font-family: "Aestera - Personal use";
+  font-family: "Aestera - Personal use";
   font-size: 48px;
   fill: transparent;
   stroke: #1c573a;
@@ -420,19 +421,43 @@ font-family: "Aestera - Personal use";
   }
 }
 
-@media (max-width: 900px) {
+@media (min-width: 320px) and (max-width: 1365px) {
   .projects-section {
-    --paper-w: min(calc(100vw - 2rem), 28rem);
-    flex-direction: column;
-    gap: 2rem;
-    min-height: 0;
-    padding: 6rem 1rem 3rem;
+    --pad: calc(40 * var(--u));
+    --h: min(max(calc(720 * var(--u)), calc(var(--rh) - var(--pad))), calc(var(--rw) - 32 * var(--u)));
+    min-height: var(--rh);
+    padding: calc(150 * var(--u)) calc(100 * var(--u)) calc(50 * var(--u));
   }
 
-  .projects-mailbox {
-    top: 0;
-    width: min(calc(100vw - 2rem), 26rem);
-    margin-left: 0;
+  .projects-subtitle,
+  .projects-box-title {
+    font-size: max(10px, 3.2cqw);
+  }
+
+  .projects-box-text,
+  .projects-message {
+    font-size: max(10px, 2.7cqw);
+  }
+
+  .projects-box {
+    border: max(2px, 0.6cqw) solid #a47843;
+  }
+
+  .projects-page-btn {
+    min-width: max(18px, calc(28 * var(--u)));
+  }
+
+  @keyframes projects-rise {
+    0% {
+      opacity: 0;
+      transform: translateY(calc(18 * var(--u)));
+      filter: sepia(1) blur(2px);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
   }
 }
 

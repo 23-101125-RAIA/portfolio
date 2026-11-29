@@ -205,14 +205,18 @@
 
 @media (min-width: 320px) and (max-width: 1365px) {
   .privacy-scroll {
+    --pad: calc(120 * var(--u));
+    container-type: normal;
+    width: 100%;
     min-height: var(--rh);
-    padding: calc(150 * var(--u)) 0 0;
+    padding: var(--pad) 0 calc(40 * var(--u));
   }
 
   .scroll {
-    --w: 96cqw;
-    --u: min(calc(var(--rh) / 1144), calc(var(--w) / 1406));
-    min-height: var(--rh);
+    --w: calc(var(--rw) * 0.94);
+    --u: min(calc((var(--rh) - 120 * var(--rw) / 1366) / 1160), calc(var(--w) / 1406));
+    min-height: 0;
+    align-items: stretch;
   }
 
   .scroll__title {
@@ -222,6 +226,12 @@
   .scroll__text,
   .scroll__list {
     font-size: clamp(10px, calc(28 * var(--u)), 24px);
+  }
+}
+
+@media (min-width: 1025px) and (max-width: 1365px) {
+  .scroll {
+    --w: calc(var(--rw) * 0.56);
   }
 }
 
