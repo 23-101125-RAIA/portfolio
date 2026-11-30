@@ -16,6 +16,7 @@ import Tools from './pages/Tools';
 import Gallery from './pages/Gallery';
 import Projects from './pages/Projects';
 import Catagorys from './pages/Categories';
+import Details from './pages/Details';
 
 
 
@@ -34,8 +35,7 @@ const Routess = () => {
           <Route path="/categories" element={<Catagorys />} />
           <Route path="/timeline" element={<Timeline />} />
           <Route path="/projects" element={<Projects />} />
-          {/* <Route path="/project-details" element={<ProjectDetails />} /> */}
-          <Route path="/tools" element={<Tools/>} />
+<Route path="/project/:slug" element={<Details />} />          <Route path="/tools" element={<Tools/>} />
           <Route path="/experiments" element={<Code />} />
           <Route path="/about" element={<About />} />
           <Route path="/exhibition" element={<Exhibition />} />

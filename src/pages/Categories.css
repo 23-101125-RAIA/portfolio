@@ -18,7 +18,7 @@
   grid-template-areas: 'stack';
   justify-items: center;
   align-items: start;
-  padding: 200px 0 0;
+  padding: 100px 0 0;
   overflow: hidden;
 }
 

@@ -1,6 +1,9 @@
-
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CHARSET, FLIPS_PER_CHAR, FLIP_MS, STAGGER_MS } from './preloaderConfig';
+import { CHARSET } from './preloaderConfig';
+
+const FLIPS_PER_CHAR = 5;
+const FLIP_MS = 100;
+const STAGGER_MS = 50;
 
 const randomChar = (previous) => {
     let char = CHARSET[Math.floor(Math.random() * CHARSET.length)];

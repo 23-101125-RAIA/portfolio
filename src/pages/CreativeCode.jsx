@@ -492,6 +492,7 @@ const Code = () => {
       className={`effect-token${drag?.id === id ? ' is-dragging' : ''}`}
       onPointerDown={(event) => startDrag(event, id)}
     >
+      <span className="effect-token__grip" aria-hidden="true" />
       {EFFECTS[id]}
     </div>
   );
@@ -530,7 +531,11 @@ const Code = () => {
       <Footer />
 
       {drag && (
-        <div className="effect-token effect-token--ghost" style={{ left: drag.x, top: drag.y }}>
+        <div
+          className={`effect-token effect-token--ghost${LEFT_EFFECTS.includes(drag.id) ? ' effect-token--mirrored' : ''}`}
+          style={{ left: drag.x, top: drag.y }}
+        >
+          <span className="effect-token__grip" aria-hidden="true" />
           {EFFECTS[drag.id]}
         </div>
       )}

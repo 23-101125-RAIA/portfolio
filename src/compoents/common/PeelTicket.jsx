@@ -14,6 +14,11 @@ const TEAR_POINT = 0.55;
 const FLY_MS = 750;
 const LEFT_FALL_MS = 850;
 const TEAR_NOTIFY_MS = 700;
+const HINT_DELAY_MS = 900;
+const HINT_CYCLE_MS = 2200;
+const HINT_MOVE_MS = 1500;
+const HINT_PEEL = 0.3;
+const SCAN_SIZE = 500;
 
 const lineX = (y) => 1153 - 0.0594 * (y - 192);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -24,6 +29,49 @@ const STUB_CENTER_X = (lineX(BOTTOM) + W) / 2;
 const STUB_CENTER_Y = (TOP + BOTTOM) / 2;
 const LEFT_CENTER_X = lineX(BOTTOM) / 2;
 const LEFT_CENTER_Y = (TOP + BOTTOM) / 2;
+
+const DEFAULT_VIEW = { x: 0, y: TOP, w: W, h: BOTTOM - TOP };
+
+const findBounds = (image) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = SCAN_SIZE;
+    canvas.height = SCAN_SIZE;
+
+    const ctx = canvas.getContext('2d');
+    const ratio = Math.min(SCAN_SIZE / image.naturalWidth, SCAN_SIZE / image.naturalHeight);
+    const width = image.naturalWidth * ratio;
+    const height = image.naturalHeight * ratio;
+
+    ctx.drawImage(image, (SCAN_SIZE - width) / 2, (SCAN_SIZE - height) / 2, width, height);
+
+    const { data } = ctx.getImageData(0, 0, SCAN_SIZE, SCAN_SIZE);
+    let minX = SCAN_SIZE;
+    let minY = SCAN_SIZE;
+    let maxX = -1;
+    let maxY = -1;
+
+    for (let y = 0; y < SCAN_SIZE; y++) {
+        for (let x = 0; x < SCAN_SIZE; x++) {
+            if (data[(y * SCAN_SIZE + x) * 4 + 3] > 40) {
+                minX = Math.min(minX, x);
+                minY = Math.min(minY, y);
+                maxX = Math.max(maxX, x);
+                maxY = Math.max(maxY, y);
+            }
+        }
+    }
+
+    if (maxX < 0) return DEFAULT_VIEW;
+
+    const unit = W / SCAN_SIZE;
+
+    return {
+        x: minX * unit,
+        y: minY * unit,
+        w: (maxX - minX + 1) * unit,
+        h: (maxY - minY + 1) * unit
+    };
+};
 
 const makeEdge = () => {
     const points = [];
@@ -48,6 +96,9 @@ const PeelTicket = ({ src, alt, onGrab, onTear }) => {
     const [fly, setFly] = useState(0);
     const [leftFall, setLeftFall] = useState(0);
     const [dragging, setDragging] = useState(false);
+    const [view, setView] = useState(DEFAULT_VIEW);
+    const [idle, setIdle] = useState(true);
+    const [hint, setHint] = useState(0);
 
     const wrapRef = useRef(null);
     const dragRef = useRef(null);
@@ -57,6 +108,42 @@ const PeelTicket = ({ src, alt, onGrab, onTear }) => {
     const tearTimerRef = useRef(null);
 
     progressRef.current = progress;
+
+    useEffect(() => {
+        let active = true;
+        const image = new Image();
+
+        image.onload = () => {
+            if (active) setView(findBounds(image));
+        };
+        image.src = src;
+
+        return () => {
+            active = false;
+        };
+    }, [src]);
+
+    useEffect(() => {
+        if (!idle || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+        const start = performance.now() + HINT_DELAY_MS;
+        let raf;
+
+        const loop = (now) => {
+            if (dragRef.current) return;
+
+            const time = Math.max(0, now - start) % HINT_CYCLE_MS;
+            const value = time < HINT_MOVE_MS ? Math.sin((Math.PI * time) / HINT_MOVE_MS) : 0;
+
+            setHint(value);
+            setProgress(value * HINT_PEEL);
+            raf = requestAnimationFrame(loop);
+        };
+
+        raf = requestAnimationFrame(loop);
+
+        return () => cancelAnimationFrame(raf);
+    }, [idle]);
 
     useEffect(() => {
         soundRef.current = new Audio(tearSound);
@@ -136,7 +223,11 @@ const PeelTicket = ({ src, alt, onGrab, onTear }) => {
     const springBack = useCallback(() => {
         pauseSound();
 
-        tween(progressRef.current, 0, 450, setProgress, () => onGrab?.(false));
+        tween(progressRef.current, 0, 450, setProgress, () => {
+            onGrab?.(false);
+            setHint(0);
+            setIdle(true);
+        });
     }, [tween, onGrab, pauseSound]);
 
     useEffect(() => {
@@ -149,11 +240,11 @@ const PeelTicket = ({ src, alt, onGrab, onTear }) => {
 
     const toImage = (e) => {
         const rect = wrapRef.current.getBoundingClientRect();
-        const scale = rect.width / W;
+        const scale = rect.width / view.w;
 
         return {
-            x: (e.clientX - rect.left) / scale,
-            y: (e.clientY - rect.top) / scale + 150,
+            x: view.x + (e.clientX - rect.left) / scale,
+            y: view.y + (e.clientY - rect.top) / scale,
             scale
         };
     };
@@ -177,6 +268,7 @@ const PeelTicket = ({ src, alt, onGrab, onTear }) => {
             moved: false
         };
 
+        setIdle(false);
         setDragging(true);
         onGrab?.(true);
     };
@@ -311,10 +403,14 @@ const PeelTicket = ({ src, alt, onGrab, onTear }) => {
         `0,${H}`
     ].join(' ');
 
+    const handX = lineX(view.y) + 50 + hint * 190;
+    const handY = view.y + 90 + hint * 120;
+
     return (
         <div
             ref={wrapRef}
             className={`peel${dragging ? ' is-dragging' : ''}`}
+            style={{ aspectRatio: `${view.w} / ${view.h}` }}
             onPointerDown={handleDown}
             onPointerMove={handleMove}
             onPointerUp={handleUp}
@@ -322,7 +418,7 @@ const PeelTicket = ({ src, alt, onGrab, onTear }) => {
             role="img"
             aria-label={alt}
         >
-            <svg viewBox="0 500 2000 1100" width="100%" height="100%">
+            <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}>
                 <defs>
                     <clipPath id="peel-main">
                         <polygon points={mainClip} />
@@ -381,6 +477,20 @@ const PeelTicket = ({ src, alt, onGrab, onTear }) => {
                 >
                     {renderStrip(STRIPS - 1)}
                 </g>
+
+                {idle && (
+                    <g className="peel-hint" aria-hidden="true" opacity="0.45">
+                        <g transform={`translate(${handX} ${handY}) rotate(-28) scale(2.8) translate(-24 -6)`}>
+                            <path
+                                d="M24 6c-4 0-7 3-7 7v31l-5-5c-3-3-7-3-10 0-2 2-2 6 0 9l17 22c3 4 8 7 14 7h11c10 0 17-8 17-18V37c0-4-2-6-6-6-3 0-5 2-5 4v-4c0-4-2-6-5-6s-6 2-6 5v-2c0-4-2-6-5-6s-4 2-4 4V13c0-4-2-7-6-7z"
+                                fill="#FFF3DA"
+                                stroke="#3B2006"
+                                strokeWidth="3"
+                                strokeLinejoin="round"
+                            />
+                        </g>
+                    </g>
+                )}
             </svg>
         </div>
     );

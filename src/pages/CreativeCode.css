@@ -15,7 +15,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 200px 0 100px;
+  padding: 150px 0 0;
   overflow-x: hidden;
 }
 
@@ -58,7 +58,7 @@
 .creative-code__column {
   display: flex;
   flex-direction: column;
-  gap: 80px;
+  gap: 40px;
 }
 
 .creative-code__column:first-child {
@@ -72,6 +72,7 @@
 }
 
 .effect-token {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -96,6 +97,26 @@
   transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
+.effect-token__grip {
+  position: absolute;
+  left: 28px;
+  top: 50%;
+  width: 22px;
+  height: 33px;
+  background-image: radial-gradient(circle closest-side, rgba(59, 32, 6, 0.15) 58%, rgba(59, 32, 6, 0.65) 66%, rgba(59, 32, 6, 0.65) 86%, transparent 96%);
+  background-size: 50% 33.333%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  opacity: 0.7;
+
+}
+
+.creative-code__column:first-child .effect-token__grip,
+.effect-token--mirrored .effect-token__grip {
+  left: auto;
+  right: 28px;
+}
+
 .effect-token:hover {
   transform: translateY(-3px);
 }
@@ -108,9 +129,13 @@
   position: fixed;
   z-index: 100;
   width: auto;
-  padding: 0 32px;
+  padding: 0 32px 0 70px;
   pointer-events: none;
   transform: translate(-50%, -50%) rotate(3deg);
+}
+
+.effect-token--ghost.effect-token--mirrored {
+  padding: 0 70px 0 32px;
 }
 
 .mirror {
@@ -185,14 +210,30 @@
   }
 
   .effect-token {
-    border: max(2px, calc(4 * var(--u))) solid #8a5a2b;
+    border: max(2px, calc(4 * var(--u))) solid #2e1e0f;
     border-radius: calc(16 * var(--u));
     box-shadow: 0 calc(6 * var(--u)) 0 #8a5a2b, 0 calc(12 * var(--u)) calc(20 * var(--u)) rgba(90, 55, 20, 0.25);
     font-size: max(10px, calc(30 * var(--u)));
   }
 
+  .effect-token__grip {
+    left: calc(28 * var(--u));
+    width: max(10px, calc(22 * var(--u)));
+    height: max(15px, calc(33 * var(--u)));
+  }
+
+  .creative-code__column:first-child .effect-token__grip,
+  .effect-token--mirrored .effect-token__grip {
+    left: auto;
+    right: calc(28 * var(--u));
+  }
+
   .effect-token--ghost {
-    padding: 0 calc(32 * var(--u));
+    padding: 0 calc(32 * var(--u)) 0 calc(70 * var(--u));
+  }
+
+  .effect-token--ghost.effect-token--mirrored {
+    padding: 0 calc(70 * var(--u)) 0 calc(32 * var(--u));
   }
 
   .mirror {

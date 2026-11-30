@@ -14,8 +14,8 @@ import '../genarel.css';
 const GALLERY_PATH = '/gallery';
 
 const TIMELINE = {
-    exit: 4600,
-    ticket: 5750
+    exit: 3200,
+    ticket: 3950
 };
 
 const LOGO_PARTS = [
@@ -71,7 +71,7 @@ const Entrygate = () => {
             )}
 
             {stage === 'ticket' && (
-                <>
+                <div className="entrygate-stage">
                     <div className="entrygate-ticket">
                         <PeelTicket src={ticket} alt="Digital portfolio ticket, tear to enter" onGrab={setGrabbed} onTear={handleTear} />
                     </div>
@@ -80,7 +80,7 @@ const Entrygate = () => {
                             — Drag across the perforated edge to unseal the gallery —
                         </p>
                     </div>
-                </>
+                </div>
             )}
         </div>
     );

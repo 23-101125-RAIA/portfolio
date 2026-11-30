@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import './Projects.css';
 import '../genarel.css';
 import { supabase } from '../supabaseClient';
@@ -193,6 +193,7 @@ const DrawnLoading = () => (
 const Projects = () => {
   const { slug: routeSlug } = useParams();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const slug = searchParams.get('category') || routeSlug;
   const [projects, setProjects] = useState([]);
   const [status, setStatus] = useState('loading');
@@ -237,6 +238,11 @@ const Projects = () => {
     setActiveId(null);
   };
 
+  const openProject = (project) => {
+    if (!project.slug) return;
+    navigate(`/project/${project.slug}${slug ? `?category=${slug}` : ''}`);
+  };
+
   return (
     <div className="bkk">
       <Header />
@@ -248,7 +254,8 @@ const Projects = () => {
           <div className="projects-paper-content">
             <h1 className="projects-title">Platform Archive</h1>
             <p className="projects-subtitle">
-Selected Works Across Visual Identity, Interactive Systems & Spatial Design.            </p>
+              Selected Works Across Visual Identity, Interactive Systems & Spatial Design.
+            </p>
 
             <ul className="projects-list" onMouseLeave={() => setActiveId(null)}>
               {visibleProjects.map((project, index) => (
@@ -259,10 +266,15 @@ Selected Works Across Visual Identity, Interactive Systems & Spatial Design.    
                   <div
                     className={`projects-box${activeId === project.project_id ? ' is-active' : ''}`}
                     tabIndex={0}
+                    role="link"
+                    style={{ cursor: 'pointer' }}
                     onMouseEnter={() => setActiveId(project.project_id)}
                     onFocus={() => setActiveId(project.project_id)}
                     onBlur={() => setActiveId(null)}
-                    onClick={() => setActiveId(project.project_id)}
+                    onClick={() => openProject(project)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') openProject(project);
+                    }}
                   >
                     <h2 className="projects-box-title">
                       {project.number} / {project.name}

@@ -16,7 +16,6 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 36px;
     overflow: hidden;
     transition: opacity 0.7s ease-in-out;
 }
@@ -25,13 +24,23 @@
     opacity: 0;
 }
 
+.entrygate-stage {
+    position: relative;
+    width: min(1040px, 92vw, 130vh);
+}
+
 .entrygate-ticket {
-    width: min(900px, 90vw);
-    animation: entrygate-rise 2.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+    width: 100%;
+    animation: entrygate-rise 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .entrygate-caption {
-    animation: entrygate-rise 2.2s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: 48px;
+    animation: entrygate-rise 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
 }
 
 @keyframes entrygate-rise {
@@ -50,7 +59,7 @@
     padding: 0 24px;
     color: #A47843;
     font-family: 'Philosopher', serif;
-    font-size: 20px;
+    font-size: 18px;
     font-style: normal;
     font-weight: 700;
     line-height: normal;
@@ -93,7 +102,7 @@
     mask: var(--mask) center / contain no-repeat;
     background: linear-gradient(155deg, #2e1a03 0%, #4f3010 55%, #6e4a1c 100%);
     opacity: 0;
-    animation: logo-engrave 0.9s ease-out var(--d, 0s) forwards;
+    animation: logo-engrave 0.65s ease-out var(--d, 0s) forwards;
 }
 
 .logo-floor,
@@ -113,38 +122,38 @@
 .logo-floor {
     background: linear-gradient(155deg, #7a5524 0%, #94693a 50%, #b08a55 100%);
     opacity: 0;
-    animation: logo-engrave 0.9s ease-out calc(var(--d, 0s) + 0.15s) forwards;
+    animation: logo-engrave 0.65s ease-out calc(var(--d, 0s) + 0.11s) forwards;
 }
 
 .logo-leaf {
     background: linear-gradient(135deg, #5e4017 0%, #a67c35 20%, #d2b36e 38%, #8f6a2a 54%, #c29b4f 72%, #7a5a22 88%, #5e4017 100%);
     opacity: 0;
-    animation: logo-gild 1.1s ease-in-out 2.1s forwards;
+    animation: logo-gild 0.79s ease-in-out 1.51s forwards;
 }
 
 .logo-part.is-r {
-    --d: 0.1s;
-    --ld: 0.5s;
+    --d: 0.07s;
+    --ld: 0.36s;
 }
 
 .logo-part.is-a1 {
-    --d: 0.4s;
-    --ld: 0.4s;
+    --d: 0.29s;
+    --ld: 0.29s;
 }
 
 .logo-part.is-i {
-    --d: 0.7s;
-    --ld: 0.3s;
+    --d: 0.5s;
+    --ld: 0.22s;
 }
 
 .logo-part.is-a2 {
-    --d: 1s;
-    --ld: 0.2s;
+    --d: 0.72s;
+    --ld: 0.14s;
 }
 
 .logo-part.is-star {
-    --d: 1.3s;
-    --ld: 0.1s;
+    --d: 0.94s;
+    --ld: 0.07s;
 }
 
 .logo-shine {
@@ -154,7 +163,7 @@
     background-size: 300% 100%;
     background-position: 130% 0;
     opacity: 0;
-    animation: logo-shine 1.3s cubic-bezier(0.5, 0, 0.2, 1) 3s forwards;
+    animation: logo-shine 0.94s cubic-bezier(0.5, 0, 0.2, 1) 2.16s forwards;
 }
 
 .logo-glint {
@@ -192,14 +201,14 @@
     left: 17%;
     top: 14%;
     animation:
-        logo-glint 0.45s ease-out 3.1s both,
-        logo-glint 0.45s ease-out 4s both;
+        logo-glint 0.32s ease-out 2.23s both,
+        logo-glint 0.32s ease-out 2.88s both;
 }
 
 .logo-glint.is-g5 {
     left: 21%;
     top: 85%;
-    animation: logo-glint 0.45s ease-out 3.2s both;
+    animation: logo-glint 0.32s ease-out 2.3s both;
 }
 
 .logo-glint.is-g3 {
@@ -207,22 +216,22 @@
     top: 53%;
     width: 34%;
     animation:
-        logo-glint 0.5s ease-out 3.3s both,
-        logo-glint 0.5s ease-out 3.9s both;
+        logo-glint 0.36s ease-out 2.38s both,
+        logo-glint 0.36s ease-out 2.81s both;
 }
 
 .logo-glint.is-g2 {
     left: 87%;
     top: 17%;
-    animation: logo-glint 0.45s ease-out 3.4s both;
+    animation: logo-glint 0.32s ease-out 2.45s both;
 }
 
 .logo-glint.is-g4 {
     left: 79%;
     top: 87%;
     animation:
-        logo-glint 0.45s ease-out 3.5s both,
-        logo-glint 0.45s ease-out 4.1s both;
+        logo-glint 0.32s ease-out 2.52s both,
+        logo-glint 0.32s ease-out 2.95s both;
 }
 
 .engraved-logo.is-leaving .logo-shine,
@@ -232,11 +241,11 @@
 }
 
 .engraved-logo.is-leaving .logo-leaf {
-    animation: logo-ungild 0.5s ease-in forwards;
+    animation: logo-ungild 0.36s ease-in forwards;
 }
 
 .engraved-logo.is-leaving .logo-part {
-    animation: logo-leave 0.6s cubic-bezier(0.4, 0, 0.2, 1) var(--ld, 0s) forwards;
+    animation: logo-leave 0.43s cubic-bezier(0.4, 0, 0.2, 1) var(--ld, 0s) forwards;
 }
 
 @keyframes logo-engrave {
@@ -330,16 +339,19 @@
 
     .entrygate {
         height: var(--rh);
-        gap: calc(36 * var(--u));
     }
 
-    .entrygate-ticket {
-        width: min(calc(900 * var(--u)), calc(var(--rw) * 0.9));
+    .entrygate-stage {
+        width: min(calc(1040 * var(--u)), calc(var(--rw) * 0.92), calc(var(--rh) * 1.3));
+    }
+
+    .entrygate-caption {
+        margin-top: calc(48 * var(--u));
     }
 
     .entrygate-text {
         padding: 0 calc(24 * var(--u));
-        font-size: max(10px, calc(20 * var(--u)));
+        font-size: max(10px, calc(18 * var(--u)));
     }
 
     .engraved-logo {

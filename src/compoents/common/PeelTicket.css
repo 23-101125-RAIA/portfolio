@@ -1,14 +1,6 @@
 .peel {
-    --peel-width: 100%;
-    --peel-max-width: 100%;
-    --peel-aspect-ratio: 2000 / 1100;
-    --peel-margin: 0;
-
     position: relative;
-    width: var(--peel-width);
-    max-width: var(--peel-max-width);
-    aspect-ratio: var(--peel-aspect-ratio);
-    margin: var(--peel-margin);
+    width: 100%;
     cursor: grab;
     touch-action: none;
     user-select: none;
@@ -26,21 +18,6 @@
     overflow: visible;
 }
 
-.peel {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 1741 / 1037;
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-}
-
-.peel.is-dragging {
-    cursor: grabbing;
-}
-
-.peel svg {
-    display: block;
-    overflow: visible;
+.peel-hint {
+    pointer-events: none;
 }
