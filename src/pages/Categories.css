@@ -10,7 +10,20 @@
   flex-direction: column;
   overflow-x: hidden;
 }
+.bkk .cat-heading-top {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 0.45em;
+  font-size: var(--cat-title-size);
+}
 
+.bkk .cat-heading-top > .cat-title {
+  display: flex;
+  align-items: center;
+  height: 1.05em;
+  line-height: 1;
+}
 .bkk .cat-stage {
   position: relative;
   flex: 1;

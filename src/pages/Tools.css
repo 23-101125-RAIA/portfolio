@@ -70,7 +70,7 @@
 }
 
 .tool {
-  --size: clamp(90px, 8.9vw, 190px);
+  --size: clamp(80px, 7.8vw, 168px);
   --rot: 14deg;
   --top: 3.65vw;
   --left: 11%;
@@ -163,7 +163,7 @@
   background: #1c573a;
   color: #fff3d6;
   font-family: Philosopher;
-  font-size: 16px;
+  font-size: 14px;
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
@@ -267,7 +267,7 @@
   }
 
   .tool {
-    --size: calc(8.9 * var(--vw));
+    --size: calc(7.8 * var(--vw));
   }
 
   .tool:nth-of-type(1) {
@@ -293,7 +293,7 @@
   .tool-name {
     padding: calc(6 * var(--u)) calc(14 * var(--u));
     border-radius: calc(20 * var(--u));
-    font-size: max(10px, calc(16 * var(--u)));
+    font-size: max(10px, calc(14 * var(--u)));
     transform: translate(-50%, calc(-6 * var(--u)));
   }
 

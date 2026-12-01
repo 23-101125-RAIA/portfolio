@@ -14,6 +14,10 @@ const WIRE_EDGE_LEFT = 0.042;
 const WIRE_EDGE_RIGHT = 0.046;
 const WIRE_SCALE = 1 / (1 - WIRE_EDGE_LEFT - WIRE_EDGE_RIGHT);
 const SLIDE_MS = 700;
+const HINT_MS = 900;
+const HINT_DISTANCE = 0.18;
+const HINT_FIRST_DELAY = 3200;
+const HINT_REPEAT_DELAY = 6000;
 
 const Tools = () => {
   const [info, setInfo] = useState({ title: '', subtitle: '' });
@@ -25,6 +29,9 @@ const Tools = () => {
   const [noAnim, setNoAnim] = useState(false);
   const [swinging, setSwinging] = useState(false);
   const [stageW, setStageW] = useState(0);
+  const [side, setSide] = useState(1);
+  const [hintX, setHintX] = useState(0);
+  const [hinting, setHinting] = useState(false);
   const startX = useRef(0);
   const stageRef = useRef(null);
 
@@ -87,7 +94,44 @@ const Tools = () => {
     return () => clearTimeout(timer);
   }, [slide, count]);
 
-  const direction = slide !== 0 ? slide : dragX > 0 ? -1 : 1;
+  useEffect(() => {
+    if (!canLoop || !stageW || dragging || slide !== 0) return undefined;
+
+    const timers = [];
+    const wait = (callback, ms) => timers.push(setTimeout(callback, ms));
+    const distance = stageW * HINT_DISTANCE;
+
+    const peek = (nextSide, start) => {
+      wait(() => {
+        setNoAnim(true);
+        setSide(nextSide);
+      }, start);
+      wait(() => {
+        setNoAnim(false);
+        setHinting(true);
+        setHintX(-nextSide * distance);
+      }, start + 60);
+      wait(() => setHintX(0), start + 60 + HINT_MS + 250);
+    };
+
+    const run = (delay) => {
+      const step = HINT_MS * 2 + 400;
+      peek(1, delay);
+      peek(-1, delay + step);
+      wait(() => {
+        setHinting(false);
+        timers.length = 0;
+        run(HINT_REPEAT_DELAY);
+      }, delay + step * 2);
+    };
+
+    run(HINT_FIRST_DELAY);
+
+    return () => timers.forEach(clearTimeout);
+  }, [canLoop, stageW, dragging, slide]);
+
+  const offset = dragging ? dragX : hintX;
+  const direction = slide !== 0 ? slide : offset > 0 ? -1 : offset < 0 ? 1 : side;
 
   const getRel = (i) => {
     const d = (((i - page) % count) + count) % count;
@@ -99,6 +143,10 @@ const Tools = () => {
   const handlePointerDown = (e) => {
     if (!canLoop || slide !== 0) return;
     startX.current = e.clientX;
+    setDragX(0);
+    setHintX(0);
+    setHinting(false);
+    setNoAnim(false);
     setDragging(true);
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -112,6 +160,7 @@ const Tools = () => {
   const handlePointerUp = () => {
     if (!dragging) return;
     const threshold = stageW * 0.15;
+    if (dragX !== 0) setSide(dragX > 0 ? -1 : 1);
     if (dragX < -threshold) setSlide(1);
     else if (dragX > threshold) setSlide(-1);
     setDragging(false);
@@ -119,7 +168,11 @@ const Tools = () => {
   };
 
   const transition =
-    dragging || noAnim ? 'none' : `transform ${SLIDE_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+    dragging || noAnim
+      ? 'none'
+      : hinting
+        ? `transform ${HINT_MS}ms cubic-bezier(0.45, 0, 0.55, 1)`
+        : `transform ${SLIDE_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
 
   const stageClass = [
     'tools-stage',
@@ -151,7 +204,7 @@ const Tools = () => {
               style={{
                 width: `${WIRE_SEGMENTS * 100}%`,
                 left: `${-200 - WIRE_EDGE_LEFT * WIRE_SCALE * 100}%`,
-                transform: `translateX(${-slide * stageW + dragX}px)`,
+                transform: `translateX(${-slide * stageW + offset}px)`,
                 transition,
               }}
             >
@@ -179,7 +232,7 @@ const Tools = () => {
                 key={pageIndex}
                 className={`tools-page ${active ? 'active' : ''}`}
                 style={{
-                  transform: `translateX(calc(${(rel - slide) * 100}% + ${dragX}px))`,
+                  transform: `translateX(calc(${(rel - slide) * 100}% + ${offset}px))`,
                   transition,
                 }}
               >

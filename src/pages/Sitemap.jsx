@@ -1,13 +1,27 @@
 import React from 'react';
 import './Sitemap.css';
 import '../genarel.css';
-import './Sitemap.css';
 
 import Header from '../compoents/layout/Header';
 import Footer from '../compoents/layout/Footer';
-import { SITEMAP_SECTIONS } from './sitemapData ';
 
-const slugify = (value) => value.toLowerCase().replace(/\s+/g, '-');
+const DOMAIN = 'https://raiayakout.com';
+
+const PAGES = [
+    { label: 'Home', path: '/' },
+    { label: 'Gallery', path: '/gallery' },
+    { label: 'Categories', path: '/categories' },
+    { label: 'Timeline', path: '/timeline' },
+    { label: 'Projects', path: '/projects' },
+    { label: 'Tools', path: '/tools' },
+    { label: 'Experiments', path: '/experiments' },
+    { label: 'About', path: '/about' },
+    { label: 'Exhibition', path: '/exhibition' },
+    { label: 'Contact', path: '/contact' },
+    { label: 'FAQ', path: '/faq' },
+    { label: 'Privacy', path: '/privacy' },
+    { label: 'Sitemap', path: '/SiteMap' }
+];
 
 const Sitemap = () => {
     return (
@@ -15,34 +29,25 @@ const Sitemap = () => {
             <Header />
 
             <main className="sitemap">
-                <div className="sitemap-grid">
-                    {SITEMAP_SECTIONS.map((section) => (
-                        <section
-                            className="sitemap-card"
-                            key={section.title}
-                            aria-labelledby={`sitemap-${slugify(section.title)}`}
-                        >
-                            <h2 className="sitemap-title" id={`sitemap-${slugify(section.title)}`}>
-                                {section.title}
-                            </h2>
-
-                            <ul className="sitemap-list">
-                                {section.links.map((url) => (
-                                    <li className="sitemap-item" key={url}>
-                                        <a
-                                            className="sitemap-link"
-                                            href={url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                        >
-                                            {url}
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
-                        </section>
-                    ))}
-                </div>
+                <ul className="sitemap-list">
+                    {PAGES.map((page, index) => {
+                        const url = `${DOMAIN}${page.path === '/' ? '' : page.path}`;
+                        return (
+                            <li
+                                className="sitemap-item"
+                                key={page.path}
+                                style={{ animationDelay: `${index * 0.07}s` }}
+                            >
+                                <a className="sitemap-link" href={url}>
+                                    <span className="sitemap-number">
+                                        {String(index + 1).padStart(2, '0')}
+                                    </span>
+                                    <span className="sitemap-url">{url}</span>
+                                </a>
+                            </li>
+                        );
+                    })}
+                </ul>
             </main>
 
             <Footer />

@@ -1,134 +1,127 @@
 .sitemap {
     width: 100%;
-    max-width: 1240px;
+    max-width: 900px;
     margin: 0 auto;
-    padding: 56px 24px 96px;
+    padding: 200px 24px 120px;
     box-sizing: border-box;
-}
-
-.sitemap-grid {
-    columns: 520px;
-    column-gap: 28px;
-    padding: 150px 0;
-}
-
-.sitemap-card {
-    break-inside: avoid;
-    margin: 0 0 28px;
-    padding: 24px 28px 28px;
-    background: rgba(255, 255, 255, 0.45);
-    border: 1px solid rgba(164, 120, 67, 0.35);
-    border-radius: 16px;
-    box-shadow: 0 8px 22px rgba(90, 60, 20, 0.08);
-}
-
-.sitemap-title {
-    position: relative;
-    margin: 0 0 18px;
-    padding-bottom: 12px;
-    color: #9A0004;
-    font-family: 'Philosopher', serif;
-    font-size: 20px;
-    font-style: normal;
-    font-weight: 700;
-    line-height: normal;
-}
-
-.sitemap-title::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    width: 56px;
-    height: 2px;
-    background: linear-gradient(90deg, #A47843, rgba(164, 120, 67, 0));
 }
 
 .sitemap-list {
     margin: 0;
     padding: 0;
     list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
 }
 
 .sitemap-item {
-    position: relative;
-    padding: 5px 0 5px 22px;
-}
-
-.sitemap-item::before {
-    content: '';
-    position: absolute;
-    left: 4px;
-    top: 17px;
-    width: 7px;
-    height: 7px;
-    background: #A47843;
-    transform: rotate(45deg);
+    opacity: 0;
+    transform: translateY(24px);
+    animation: sitemapIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .sitemap-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 18px 26px;
+    background: rgba(255, 255, 255, 0.45);
+    border: 1px solid rgba(164, 120, 67, 0.35);
+    border-radius: 14px;
+    box-shadow: 0 6px 18px rgba(90, 60, 20, 0.08);
     color: #5B5B5B;
     font-family: 'Philosopher', serif;
     font-size: 20px;
-    font-style: normal;
-    font-weight: 400;
-    line-height: normal;
-    text-decoration-line: underline;
-    text-decoration-style: solid;
-    text-decoration-skip-ink: auto;
-    text-decoration-thickness: auto;
-    text-underline-offset: auto;
-    text-underline-position: from-font;
+    text-decoration: none;
+    overflow: hidden;
     overflow-wrap: anywhere;
-    transition: color 0.2s ease;
+    transition: transform 0.35s ease, box-shadow 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+}
+
+.sitemap-link::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: #A47843;
+    transform: scaleY(0);
+    transform-origin: center;
+    transition: transform 0.35s ease, width 0.35s ease;
+}
+
+.sitemap-number {
+    flex-shrink: 0;
+    color: #A47843;
+    font-weight: 700;
+    transition: transform 0.35s ease, color 0.35s ease;
+}
+
+.sitemap-url {
+    position: relative;
+    transition: transform 0.35s ease;
 }
 
 .sitemap-link:hover,
 .sitemap-link:focus-visible {
+    transform: translateX(10px);
     color: #9A0004;
+    border-color: #A47843;
+    box-shadow: 0 12px 28px rgba(90, 60, 20, 0.18);
+}
+
+.sitemap-link:hover::before,
+.sitemap-link:focus-visible::before {
+    transform: scaleY(1);
+}
+
+.sitemap-link:hover .sitemap-number,
+.sitemap-link:focus-visible .sitemap-number {
+    color: #9A0004;
+    transform: scale(1.15);
+}
+
+.sitemap-link:hover .sitemap-url,
+.sitemap-link:focus-visible .sitemap-url {
+    transform: translateX(4px);
+}
+
+@keyframes sitemapIn {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sitemap-item {
+        animation: none;
+        opacity: 1;
+        transform: none;
+    }
 }
 
 @media (min-width: 320px) and (max-width: 1365px) {
     .sitemap {
-        max-width: calc(1240 * var(--u));
-        padding: calc(56 * var(--u)) calc(24 * var(--u)) calc(96 * var(--u));
+        max-width: calc(900 * var(--u));
+        padding: calc(200 * var(--u)) calc(24 * var(--u)) calc(120 * var(--u));
     }
 
-    .sitemap-grid {
-        columns: calc(520 * var(--u));
-        column-gap: calc(28 * var(--u));
-        padding: calc(150 * var(--u)) 0;
-    }
-
-    .sitemap-card {
-        margin: 0 0 calc(28 * var(--u));
-        padding: calc(24 * var(--u)) calc(28 * var(--u)) calc(28 * var(--u));
-        border-radius: calc(16 * var(--u));
-        box-shadow: 0 calc(8 * var(--u)) calc(22 * var(--u)) rgba(90, 60, 20, 0.08);
-    }
-
-    .sitemap-title {
-        margin: 0 0 calc(18 * var(--u));
-        padding-bottom: calc(12 * var(--u));
-        font-size: max(10px, calc(20 * var(--u)));
-    }
-
-    .sitemap-title::after {
-        width: calc(56 * var(--u));
-    }
-
-    .sitemap-item {
-        padding: calc(5 * var(--u)) 0 calc(5 * var(--u)) calc(22 * var(--u));
-    }
-
-    .sitemap-item::before {
-        left: calc(4 * var(--u));
-        top: calc(17 * var(--u));
-        width: max(4px, calc(7 * var(--u)));
-        height: max(4px, calc(7 * var(--u)));
+    .sitemap-list {
+        gap: calc(14 * var(--u));
     }
 
     .sitemap-link {
+        gap: calc(20 * var(--u));
+        padding: calc(18 * var(--u)) calc(26 * var(--u));
+        border-radius: calc(14 * var(--u));
         font-size: max(10px, calc(20 * var(--u)));
+    }
+
+    .sitemap-link::before {
+        width: max(3px, calc(4 * var(--u)));
     }
 }

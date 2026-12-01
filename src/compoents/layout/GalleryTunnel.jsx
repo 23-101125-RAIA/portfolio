@@ -6,12 +6,14 @@ import VintageButton from '../common/VintageButton';
 const DEPTH_GAP = 650;
 const SCROLL_SPEED = 1.5;
 const SMOOTHING = 0.08;
-const SIDE_OFFSET_VW = 27;
+const DRIFT_VW = 24;
 const FOCUS_NEAR = 150;
 const FOCUS_RANGE = 500;
 const MAX_BLUR = 9;
-const DIM_OPACITY = 0.45;
+const DIM_OPACITY = 0.35;
 const VISIBLE_DISTANCE = 1900;
+const REST_OFFSET = 40;
+const SNAP_DELAY = 140;
 
 const clamp01 = (value) => Math.min(1, Math.max(0, value));
 
@@ -36,13 +38,16 @@ const splitTitle = (title = '') => {
   return rest.length ? { no, name: rest.join(' / ') } : { no: '', name: title };
 };
 
-const GalleryTunnel = ({ items, startIndex = 0, onExit }) => {
-  const maxDepth = (items.length + 1) * DEPTH_GAP;
-  const startDepth = startIndex ? startIndex * DEPTH_GAP + 250 : 0;
+const restPoint = (index) => (index <= 0 ? 0 : index * DEPTH_GAP - REST_OFFSET);
 
-  const [depth, setDepth] = useState(startDepth);
+const GalleryTunnel = ({ items, startIndex = 0, onExit }) => {
+  const lastIndex = items.length + 1;
+  const maxDepth = restPoint(lastIndex);
+  const startDepth = restPoint(startIndex + 1);
+
+  const [depth, setDepth] = useState(Math.max(0, startDepth - DEPTH_GAP));
   const target = useRef(startDepth);
-  const current = useRef(startDepth);
+  const current = useRef(Math.max(0, startDepth - DEPTH_GAP));
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -55,9 +60,29 @@ const GalleryTunnel = ({ items, startIndex = 0, onExit }) => {
   useEffect(() => {
     let frame;
     let lastTouchY = null;
+    let snapTimer = null;
+
+    const nearestIndex = () =>
+      Math.min(lastIndex, Math.max(0, Math.round((target.current + REST_OFFSET) / DEPTH_GAP)));
+
+    const snap = () => {
+      target.current = restPoint(nearestIndex());
+    };
+
+    const queueSnap = () => {
+      clearTimeout(snapTimer);
+      snapTimer = setTimeout(snap, SNAP_DELAY);
+    };
 
     const move = (delta) => {
       target.current = Math.min(maxDepth, Math.max(0, target.current + delta));
+      queueSnap();
+    };
+
+    const step = (direction) => {
+      clearTimeout(snapTimer);
+      const index = Math.min(lastIndex, Math.max(0, nearestIndex() + direction));
+      target.current = restPoint(index);
     };
 
     const onWheel = (e) => {
@@ -66,8 +91,14 @@ const GalleryTunnel = ({ items, startIndex = 0, onExit }) => {
     };
 
     const onKey = (e) => {
-      if (['ArrowDown', 'PageDown', ' '].includes(e.key)) move(DEPTH_GAP / 2);
-      if (['ArrowUp', 'PageUp'].includes(e.key)) move(-DEPTH_GAP / 2);
+      if (['ArrowDown', 'PageDown', ' '].includes(e.key)) {
+        e.preventDefault();
+        step(1);
+      }
+      if (['ArrowUp', 'PageUp'].includes(e.key)) {
+        e.preventDefault();
+        step(-1);
+      }
       if (e.key === 'Escape') onExit();
     };
 
@@ -95,13 +126,14 @@ const GalleryTunnel = ({ items, startIndex = 0, onExit }) => {
     frame = requestAnimationFrame(tick);
 
     return () => {
+      clearTimeout(snapTimer);
       cancelAnimationFrame(frame);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
     };
-  }, [maxDepth, onExit]);
+  }, [maxDepth, lastIndex, onExit]);
 
   const endZ = -(items.length + 1) * DEPTH_GAP;
   const endLook = lookAt(depth + endZ);
@@ -113,8 +145,9 @@ const GalleryTunnel = ({ items, startIndex = 0, onExit }) => {
           const z = -(i + 1) * DEPTH_GAP;
           const isRight = i % 2 === 1;
           const { no, name } = splitTitle(item.title);
-          const x = `calc(-50% ${isRight ? '+' : '-'} ${SIDE_OFFSET_VW}vw)`;
           const look = lookAt(depth + z);
+          const drift = (isRight ? 1 : -1) * (1 - look.focus) * DRIFT_VW;
+          const x = `calc(-50% + ${drift.toFixed(2)}vw)`;
 
           return (
             <article
@@ -125,7 +158,7 @@ const GalleryTunnel = ({ items, startIndex = 0, onExit }) => {
               <GalleryFrame frame={getFrame(i)} photo={item.image_url} alt={item.title} />
               <div className="gallery-tunnel__caption">
                 {no && <p className="gallery-tunnel__no">{no}</p>}
-                <h2 className="gallery-tunnel__title">{name}</h2>
+                <h2 className="gallery-tunnel__title1">{name}</h2>
                 {item.subtitle && <p className="gallery-tunnel__subtitle">{item.subtitle}</p>}
                 {item.description && <p className="gallery-tunnel__desc">{item.description}</p>}
               </div>
@@ -146,7 +179,9 @@ const GalleryTunnel = ({ items, startIndex = 0, onExit }) => {
         </div>
       </div>
 
-      <p className="gallery-tunnel__hint">{depth < 200 ? 'Scroll, swipe or press ↓ to walk deeper' : ''}</p>
+      <p className="gallery-tunnel__hint">
+        {depth < DEPTH_GAP * 1.5 ? 'Scroll, swipe or press ↓ to walk deeper' : ''}
+      </p>
       <div className="gallery-tunnel__progress">
         <i style={{ width: `${(depth / maxDepth) * 100}%` }} />
       </div>
