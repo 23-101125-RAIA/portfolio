@@ -1,9 +1,10 @@
 import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree, useLoader } from '@react-three/fiber';
-import { TeleportTarget, XROrigin, useXR } from '@react-three/xr';
+import { TeleportTarget, XROrigin, useXR, useXRInputSourceState } from '@react-three/xr';
 import {
   AdditiveBlending,
-  NormalBlending,
+  CanvasTexture,
+  DoubleSide,
   RepeatWrapping,
   SRGBColorSpace,
   TextureLoader,
@@ -13,60 +14,261 @@ import {
 import useFramedTexture from './useFramedTexture';
 import { getFrame } from './galleryLayout';
 import VRText from './VRText';
+import {
+  HALF_WIDTH,
+  HALL_HEIGHT,
+  WAINSCOT_HEIGHT,
+  flatGeometry,
+  headingAt,
+  lateralOffset,
+  nearestParam,
+  offsetPoint,
+  paramAtArc,
+  pathPoint,
+  tangentAt,
+  wallGeometry,
+} from './vrPath';
 import wallImg from '../../assets/imgs/wall.png';
 import patternImg from '../../assets/imgs/bg-pattern.png';
 import chandelierVideo from '../../assets/imgs/Chandelier.webm';
 
-const WALL_X = 2.8;
-const HALL_HEIGHT = 4.4;
-const WAINSCOT_HEIGHT = 1.6;
 const FRAME_HEIGHT = 2.2;
 const FRAME_MAX_WIDTH = 2.6;
 const TEXT_GAP = 0.25;
-const SPACING = 5;
-const FIRST_Z = 5;
-const START_Z = 1;
-const BACK_Z = 4;
+const TEXT_WIDTH = 2.4;
+const WALL_INSET = 0.06;
+const PILASTER_INSET = 0.1;
+
+const SPACING_T = 6;
+const FIRST_T = 8;
+const START_T = 2;
+const MIN_T = 0.8;
+const END_MARGIN = 8;
 const EYE_HEIGHT = 1.6;
+
+const MOVE_SPEED = 2.2;
+const SNAP_ANGLE = Math.PI / 6;
+const WALL_CLEARANCE = 0.45;
 
 const TEXT_TITLE_Y = 2.75;
 const TEXT_SUBTITLE_Y = 2.68;
 const TEXT_DESC_Y = 2.5;
 
-const TITLE_SIZE = 0.24;
+const TITLE_SIZE = 0.27;
 const TITLE_LINE_HEIGHT = 1.1;
-const TITLE_CHARS_PER_LINE = 14;
+const TITLE_CHARS_PER_LINE = 16;
 
 const WALL_TILE_HEIGHT = WAINSCOT_HEIGHT;
 const PATTERN_TILE_HEIGHT = 1.4;
 
-const CHANDELIER_COUNT = 3;
-const CHANDELIER_FIRST_Z = -7;
-const CHANDELIER_GAP = 9;
+const CHANDELIER_GAP = 12;
+const PANEL_SIZE = 1.87;
 const CHANDELIER_HEIGHT = 1.5;
-const CHANDELIER_ADDITIVE = true;
 
+const DUST_COUNT = 160;
 const RUNNER_WIDTH = 2;
 
 const TITLE_FONT = '"Aestera - Personal use", serif';
 const BODY_FONT = '"Philosopher", serif';
 
 const COLORS = {
-  beige: '#cdbb8f',
-  ceiling: '#74552f',
-  green: '#1c573a',
-  burgundy: '#340001',
-  runner: '#5b0a0f',
-  gold: '#A47843',
-  gray: '#559E7B',
+  beige: '#f2e3bd',
+  wall: '#ecdcb0',
+  plaster: '#f6ebcf',
+  green: '#1f6044',
+  greenDark: '#123f2b',
+  burgundy: '#5a0f1a',
+  runner: '#9a1d2b',
+  gold: '#cfa05a',
+  gray: '#3f8a67',
   black: '#000000',
-  placeholder: '#fff3da',
+  tileLight: '#f0e3c0',
+  tileDark: '#235f46',
+  plum: '#8a1a2c',
+  plumDark: '#4a0a16',
+  glow: '#ffd28a',
 };
+
+const PILASTER_FACES = [
+  COLORS.plumDark,
+  COLORS.plumDark,
+  COLORS.gold,
+  COLORS.plumDark,
+  COLORS.plum,
+  COLORS.plumDark,
+];
 
 const splitTitle = (title = '') => {
   const [no, ...rest] = title.split(' / ');
   return rest.length ? { no, name: rest.join(' / ') } : { no: '', name: title };
 };
+
+const useGlowTexture = () =>
+  useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gradient.addColorStop(0, 'rgba(255,255,255,1)');
+    gradient.addColorStop(0.45, 'rgba(255,255,255,0.35)');
+    gradient.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 128, 128);
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    return texture;
+  }, []);
+
+const useCheckerTexture = () =>
+  useMemo(() => {
+    const size = 256;
+    const half = size / 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = COLORS.tileLight;
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = COLORS.tileDark;
+    ctx.fillRect(0, 0, half, half);
+    ctx.fillRect(half, half, half, half);
+    ctx.strokeStyle = 'rgba(207,160,90,0.6)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(1.5, 1.5, size - 3, size - 3);
+    ctx.strokeRect(1.5, 1.5, half - 3, half - 3);
+    ctx.strokeRect(half + 1.5, half + 1.5, half - 3, half - 3);
+    const texture = new CanvasTexture(canvas);
+    texture.wrapS = RepeatWrapping;
+    texture.wrapT = RepeatWrapping;
+    texture.repeat.set((HALF_WIDTH * 2) / 1.4, 1 / 1.4);
+    texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 8;
+    return texture;
+  }, []);
+
+const FloorTiles = ({ geometry }) => {
+  const texture = useCheckerTexture();
+
+  return (
+    <mesh geometry={geometry} frustumCulled={false}>
+      <meshBasicMaterial map={texture} side={DoubleSide} toneMapped={false} />
+    </mesh>
+  );
+};
+
+const usePlasterTexture = () =>
+  useMemo(() => {
+    const size = 512;
+    const inset = 36;
+    const inner = size - inset * 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = COLORS.plaster;
+    ctx.fillRect(0, 0, size, size);
+
+    const fill = ctx.createLinearGradient(0, inset, 0, size - inset);
+    fill.addColorStop(0, '#ecdcb2');
+    fill.addColorStop(1, '#e4d19f');
+    ctx.fillStyle = fill;
+    ctx.fillRect(inset, inset, inner, inner);
+
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = 'rgba(90,60,20,0.28)';
+    ctx.beginPath();
+    ctx.moveTo(inset, size - inset);
+    ctx.lineTo(inset, inset);
+    ctx.lineTo(size - inset, inset);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath();
+    ctx.moveTo(size - inset, inset);
+    ctx.lineTo(size - inset, size - inset);
+    ctx.lineTo(inset, size - inset);
+    ctx.stroke();
+
+    const texture = new CanvasTexture(canvas);
+    texture.wrapS = RepeatWrapping;
+    texture.wrapT = RepeatWrapping;
+    texture.repeat.set((HALF_WIDTH * 2) / PANEL_SIZE, 1 / PANEL_SIZE);
+    texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 8;
+    return texture;
+  }, []);
+
+const useRoseTexture = () =>
+  useMemo(() => {
+    const size = 256;
+    const c = size / 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    ctx.beginPath();
+    ctx.arc(c, c, c - 6, 0, Math.PI * 2);
+    ctx.fillStyle = COLORS.plaster;
+    ctx.fill();
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = COLORS.gold;
+    ctx.stroke();
+
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    return texture;
+  }, []);
+
+const PlasterCeiling = ({ geometry }) => {
+  const texture = usePlasterTexture();
+
+  return (
+    <mesh geometry={geometry} frustumCulled={false}>
+      <meshBasicMaterial map={texture} side={DoubleSide} toneMapped={false} />
+    </mesh>
+  );
+};
+
+const CeilingRoses = ({ ts }) => {
+  const texture = useRoseTexture();
+
+  return ts.map((t) => {
+    const p = pathPoint(t);
+    return (
+      <mesh key={t} position={[p.x, HALL_HEIGHT - 0.02, p.z]} rotation={[Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[1.2, 1.2]} />
+        <meshBasicMaterial
+          map={texture}
+          transparent
+          alphaTest={0.05}
+          side={DoubleSide}
+          toneMapped={false}
+          polygonOffset
+          polygonOffsetFactor={-2}
+          polygonOffsetUnits={-2}
+        />
+      </mesh>
+    );
+  });
+};
+
+const useWrapTexture = (url) => {
+  const base = useLoader(TextureLoader, url);
+  const gl = useThree((state) => state.gl);
+
+  return useMemo(() => {
+    const t = base.clone();
+    t.wrapS = RepeatWrapping;
+    t.wrapT = RepeatWrapping;
+    t.colorSpace = SRGBColorSpace;
+    t.anisotropy = gl.capabilities.getMaxAnisotropy();
+    t.needsUpdate = true;
+    return t;
+  }, [base, gl]);
+};
+
 const useTiledTexture = (url, width, height, tileHeight) => {
   const base = useLoader(TextureLoader, url);
   const gl = useThree((state) => state.gl);
@@ -75,7 +277,8 @@ const useTiledTexture = (url, width, height, tileHeight) => {
     const aspect = base.image.width / base.image.height;
     const tileWidth = tileHeight * aspect;
     const t = base.clone();
-    t.wrapS = t.wrapT = RepeatWrapping;
+    t.wrapS = RepeatWrapping;
+    t.wrapT = RepeatWrapping;
     t.colorSpace = SRGBColorSpace;
     t.anisotropy = gl.capabilities.getMaxAnisotropy();
     t.repeat.set(width / tileWidth, height / tileHeight);
@@ -84,11 +287,11 @@ const useTiledTexture = (url, width, height, tileHeight) => {
   }, [base, gl, width, height, tileHeight]);
 };
 
-const TiledPlane = ({ url, width, height, tileHeight, backColor, position, rotation }) => {
+const TiledPlane = ({ url, width, height, tileHeight, backColor, position }) => {
   const texture = useTiledTexture(url, width, height, tileHeight);
 
   return (
-    <group position={position} rotation={rotation}>
+    <group position={position}>
       <mesh>
         <planeGeometry args={[width, height]} />
         <meshBasicMaterial color={backColor} />
@@ -107,14 +310,15 @@ const TiledPlane = ({ url, width, height, tileHeight, backColor, position, rotat
   );
 };
 
-const Strip = ({ width, height, color, position, rotation }) => (
-  <mesh position={position} rotation={rotation}>
+const Strip = ({ width, height, color, position }) => (
+  <mesh position={position}>
     <planeGeometry args={[width, height]} />
     <meshBasicMaterial color={color} polygonOffset polygonOffsetFactor={-2} />
   </mesh>
 );
 
-const Wall = ({ width, position, rotation = [0, 0, 0] }) => {
+const CapWall = ({ position, rotation }) => {
+  const width = HALF_WIDTH * 2;
   const upperHeight = HALL_HEIGHT - WAINSCOT_HEIGHT;
 
   return (
@@ -137,6 +341,167 @@ const Wall = ({ width, position, rotation = [0, 0, 0] }) => {
       />
       <Strip width={width} height={0.06} color={COLORS.gold} position={[0, WAINSCOT_HEIGHT, 0.01]} />
       <Strip width={width} height={0.22} color={COLORS.gold} position={[0, HALL_HEIGHT - 0.11, 0.01]} />
+    </group>
+  );
+};
+
+const CurvedBand = ({ url, backColor, length, side, y0, y1, tileHeight }) => {
+  const texture = useWrapTexture(url);
+  const tileWidth = (tileHeight * texture.image.width) / texture.image.height;
+  const geometry = useMemo(
+    () => wallGeometry(length, side, y0, y1, tileWidth, tileHeight),
+    [length, side, y0, y1, tileWidth, tileHeight]
+  );
+
+  return (
+    <group>
+      <mesh geometry={geometry} frustumCulled={false}>
+        <meshBasicMaterial color={backColor} side={DoubleSide} />
+      </mesh>
+      <mesh geometry={geometry} frustumCulled={false}>
+        <meshBasicMaterial
+          map={texture}
+          transparent
+          toneMapped={false}
+          side={DoubleSide}
+          depthWrite={false}
+          polygonOffset
+          polygonOffsetFactor={-1}
+          polygonOffsetUnits={-1}
+        />
+      </mesh>
+    </group>
+  );
+};
+
+const Surface = ({ geometry, color, layer = 0 }) => (
+  <mesh geometry={geometry} frustumCulled={false}>
+    <meshBasicMaterial
+      color={color}
+      side={DoubleSide}
+      polygonOffset={layer > 0}
+      polygonOffsetFactor={-layer}
+      polygonOffsetUnits={-layer}
+    />
+  </mesh>
+);
+
+const Hall = ({ length, onTeleport }) => {
+  const g = useMemo(() => {
+    const edge = HALF_WIDTH - 0.01;
+    const half = RUNNER_WIDTH / 2;
+    return {
+      floor: flatGeometry(length, HALF_WIDTH, -HALF_WIDTH, 0),
+      runner: flatGeometry(length, half, -half, 0.004),
+      trimLeft: flatGeometry(length, half, half - 0.05, 0.006),
+      trimRight: flatGeometry(length, -(half - 0.05), -half, 0.006),
+      ceiling: flatGeometry(length, HALF_WIDTH, -HALF_WIDTH, HALL_HEIGHT),
+      coveLeft: wallGeometry(length, edge, HALL_HEIGHT - 0.52, HALL_HEIGHT - 0.22, 1, 1),
+      coveRight: wallGeometry(length, -edge, HALL_HEIGHT - 0.52, HALL_HEIGHT - 0.22, 1, 1),
+      railLeft: wallGeometry(length, edge, WAINSCOT_HEIGHT - 0.03, WAINSCOT_HEIGHT + 0.03, 1, 1),
+      railRight: wallGeometry(length, -edge, WAINSCOT_HEIGHT - 0.03, WAINSCOT_HEIGHT + 0.03, 1, 1),
+      crownLeft: wallGeometry(length, edge, HALL_HEIGHT - 0.22, HALL_HEIGHT, 1, 1),
+      crownRight: wallGeometry(length, -edge, HALL_HEIGHT - 0.22, HALL_HEIGHT, 1, 1),
+    };
+  }, [length]);
+
+  const start = pathPoint(0);
+  const end = pathPoint(length);
+
+  return (
+    <>
+      <TeleportTarget onTeleport={onTeleport}>
+        <group>
+          <FloorTiles geometry={g.floor} />
+          <Surface geometry={g.runner} color={COLORS.runner} layer={1} />
+          <Surface geometry={g.trimLeft} color={COLORS.gold} layer={2} />
+          <Surface geometry={g.trimRight} color={COLORS.gold} layer={2} />
+        </group>
+      </TeleportTarget>
+
+      <PlasterCeiling geometry={g.ceiling} />
+      <Surface geometry={g.coveLeft} color={COLORS.plaster} layer={3} />
+      <Surface geometry={g.coveRight} color={COLORS.plaster} layer={3} />
+      <Surface geometry={g.railLeft} color={COLORS.gold} layer={3} />
+      <Surface geometry={g.railRight} color={COLORS.gold} layer={3} />
+      <Surface geometry={g.crownLeft} color={COLORS.gold} layer={3} />
+      <Surface geometry={g.crownRight} color={COLORS.gold} layer={3} />
+
+      <Suspense fallback={null}>
+        {[1, -1].map((side) => (
+          <React.Fragment key={side}>
+            <CurvedBand
+              url={wallImg}
+              backColor={COLORS.green}
+              length={length}
+              side={side * HALF_WIDTH}
+              y0={0}
+              y1={WAINSCOT_HEIGHT}
+              tileHeight={WALL_TILE_HEIGHT}
+            />
+            <CurvedBand
+              url={patternImg}
+              backColor={COLORS.wall}
+              length={length}
+              side={side * HALF_WIDTH}
+              y0={WAINSCOT_HEIGHT}
+              y1={HALL_HEIGHT}
+              tileHeight={PATTERN_TILE_HEIGHT}
+            />
+          </React.Fragment>
+        ))}
+        <CapWall position={[start.x, 0, start.z]} rotation={[0, headingAt(0) + Math.PI, 0]} />
+        <CapWall position={[end.x, 0, end.z]} rotation={[0, headingAt(length), 0]} />
+      </Suspense>
+
+      <group position={[end.x, 0, end.z]} rotation={[0, headingAt(length), 0]}>
+        <VRText
+          text="That’s the whole gallery"
+          font={TITLE_FONT}
+          size={0.55}
+          color={COLORS.green}
+          maxWidth={5.2}
+          lineHeight={1.1}
+          align="center"
+          anchorY="bottom"
+          position={[0, 2.5, 0.03]}
+        />
+        <VRText
+          text="Press Close to return"
+          font={BODY_FONT}
+          size={0.16}
+          color={COLORS.gray}
+          maxWidth={4}
+          align="center"
+          anchorY="top"
+          position={[0, 2.38, 0.03]}
+        />
+      </group>
+    </>
+  );
+};
+
+const Pilaster = ({ t, side }) => {
+  const lateral = side * (HALF_WIDTH - PILASTER_INSET);
+  const p = offsetPoint(t, lateral);
+  const height = HALL_HEIGHT - 0.22;
+
+  return (
+    <group position={[p.x, 0, p.z]} rotation={[0, headingAt(t) + (side * Math.PI) / 2, 0]}>
+      <mesh position={[0, height / 2, 0]}>
+        <boxGeometry args={[0.4, height, 0.2]} />
+        {PILASTER_FACES.map((color, i) => (
+          <meshBasicMaterial key={i} attach={`material-${i}`} color={color} />
+        ))}
+      </mesh>
+      <mesh position={[0, 0.07, 0.02]}>
+        <boxGeometry args={[0.52, 0.14, 0.26]} />
+        <meshBasicMaterial color={COLORS.gold} />
+      </mesh>
+      <mesh position={[0, height - 0.07, 0.02]}>
+        <boxGeometry args={[0.52, 0.14, 0.26]} />
+        <meshBasicMaterial color={COLORS.gold} />
+      </mesh>
     </group>
   );
 };
@@ -199,128 +564,239 @@ const useVideoTexture = (url) => {
   return result;
 };
 
-const Chandeliers = ({ zs }) => {
+const keyBlack = (shader) => {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <map_fragment>',
+    `#include <map_fragment>
+    float keyed = smoothstep(0.1, 0.45, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)));
+    diffuseColor.a *= keyed;`
+  );
+};
+
+const Chandeliers = ({ ts }) => {
   const video = useVideoTexture(chandelierVideo);
 
   if (!video) return null;
 
   const height = CHANDELIER_HEIGHT;
   const width = height * video.aspect;
-  const y = HALL_HEIGHT - height / 2 - 0.05;
+  const y = HALL_HEIGHT - height / 2 - 0.08;
 
-  return zs.map((z) => (
-    <Billboard key={z} position={[0, y, z]}>
-      <mesh>
-        <planeGeometry args={[width, height]} />
-        <meshBasicMaterial
-          map={video.texture}
-          transparent
-          blending={CHANDELIER_ADDITIVE ? AdditiveBlending : NormalBlending}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </mesh>
-    </Billboard>
-  ));
+  return ts.map((t) => {
+    const p = pathPoint(t);
+    return (
+      <Billboard key={t} position={[p.x, y, p.z]}>
+        <mesh>
+          <planeGeometry args={[width, height]} />
+          <meshBasicMaterial
+            map={video.texture}
+            transparent
+            depthWrite={false}
+            toneMapped={false}
+            onBeforeCompile={keyBlack}
+          />
+        </mesh>
+      </Billboard>
+    );
+  });
 };
 
-const getFrameSize = (texture) => {
-  if (!texture) return { width: 1.4, height: FRAME_HEIGHT };
-  const aspect = texture.image.width / texture.image.height;
+const Dust = ({ endT, glow }) => {
+  const ref = useRef();
+  const data = useMemo(() => {
+    const base = new Float32Array(DUST_COUNT * 3);
+    const phase = new Float32Array(DUST_COUNT);
+    for (let i = 0; i < DUST_COUNT; i += 1) {
+      const t = Math.random() * endT;
+      const lateral = (Math.random() * 2 - 1) * (HALF_WIDTH - 0.3);
+      const p = offsetPoint(t, lateral);
+      base[i * 3] = p.x;
+      base[i * 3 + 1] = 0.4 + Math.random() * (HALL_HEIGHT - 0.8);
+      base[i * 3 + 2] = p.z;
+      phase[i] = Math.random() * Math.PI * 2;
+    }
+    return { base, phase, positions: base.slice() };
+  }, [endT]);
+
+  useFrame(({ clock }) => {
+    const time = clock.elapsedTime;
+    for (let i = 0; i < DUST_COUNT; i += 1) {
+      data.positions[i * 3] = data.base[i * 3] + Math.sin(time * 0.2 + data.phase[i]) * 0.2;
+      data.positions[i * 3 + 1] = data.base[i * 3 + 1] + Math.sin(time * 0.3 + data.phase[i] * 1.7) * 0.15;
+    }
+    if (ref.current) ref.current.geometry.attributes.position.needsUpdate = true;
+  });
+
+  return (
+    <points ref={ref} frustumCulled={false}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[data.positions, 3]} />
+      </bufferGeometry>
+      <pointsMaterial
+        map={glow}
+        color={COLORS.glow}
+        size={0.09}
+        transparent
+        opacity={0.85}
+        depthWrite={false}
+        blending={AdditiveBlending}
+        sizeAttenuation
+      />
+    </points>
+  );
+};
+
+const getFrameSize = (aspect) => {
+  if (!aspect) return { width: 1.4, height: FRAME_HEIGHT };
   const height = Math.min(FRAME_HEIGHT, FRAME_MAX_WIDTH / aspect);
   return { width: height * aspect, height };
 };
 
-const VRFrame = ({ texture, width, height, y }) => {
-  if (!texture) {
-    return (
-      <mesh position={[0, y, 0]}>
+const VRFrame = ({ layers, width, height, y }) => (
+  <>
+    {layers.photoTexture && (
+      <mesh position={[0, y, 0]} renderOrder={1}>
         <planeGeometry args={[width, height]} />
-        <meshBasicMaterial color={COLORS.placeholder} transparent opacity={0.7} />
+        <meshBasicMaterial
+          map={layers.photoTexture}
+          transparent
+          depthWrite={false}
+          toneMapped={false}
+        />
       </mesh>
-    );
-  }
+    )}
+    {layers.frameTexture && (
+      <mesh position={[0, y, 0.008]} renderOrder={2}>
+        <planeGeometry args={[width, height]} />
+        <meshBasicMaterial map={layers.frameTexture} transparent alphaTest={0.02} toneMapped={false} />
+      </mesh>
+    )}
+  </>
+);
 
-  return (
-    <mesh position={[0, y, 0]}>
-      <planeGeometry args={[width, height]} />
-      <meshBasicMaterial map={texture} transparent alphaTest={0.02} toneMapped={false} />
-    </mesh>
-  );
-};
-
-const VRItem = ({ item, index }) => {
-  const texture = useFramedTexture(getFrame(index), item.image_url);
-  const isLeft = index % 2 === 0;
-  const direction = isLeft ? 1 : -1;
-  const align = isLeft ? 'left' : 'right';
-  const z = -(FIRST_Z + index * SPACING);
+const VRItem = ({ item, index, glow }) => {
+  const layers = useFramedTexture(getFrame(index), item.image_url);
+  const side = index % 2 === 0 ? 1 : -1;
+  const lateral = side * (HALF_WIDTH - WALL_INSET);
+  const t = FIRST_T + index * SPACING_T;
   const { no, name } = splitTitle(item.title);
   const subtitle = [no, item.subtitle].filter(Boolean).join('  ·  ');
 
-  const { width, height } = getFrameSize(texture);
-  const textX = direction * (width / 2 + TEXT_GAP);
+  const { width, height } = getFrameSize(layers.aspect);
   const titleLines = Math.min(3, Math.max(1, Math.ceil((name || '').length / TITLE_CHARS_PER_LINE)));
   const titleTop = TEXT_TITLE_Y + titleLines * TITLE_SIZE * TITLE_LINE_HEIGHT;
   const frameY = titleTop - height / 2;
 
+  const place = useMemo(() => {
+    const frameSpot = offsetPoint(t, lateral);
+    const reach = width / 2 + TEXT_GAP + (side > 0 ? 0 : TEXT_WIDTH);
+    const textStart = paramAtArc(t, lateral, reach);
+    const textMid = paramAtArc(t, lateral, reach + (side > 0 ? TEXT_WIDTH / 2 : -TEXT_WIDTH / 2));
+    const textSpot = offsetPoint(textStart, lateral);
+    const before = paramAtArc(t, lateral, -(FRAME_MAX_WIDTH / 2 + 0.5));
+    const after = paramAtArc(t, lateral, FRAME_MAX_WIDTH / 2 + TEXT_GAP + TEXT_WIDTH + 0.45);
+    return {
+      frame: { position: [frameSpot.x, 0, frameSpot.z], rotation: [0, headingAt(t) + (side * Math.PI) / 2, 0] },
+      text: { position: [textSpot.x, 0, textSpot.z], rotation: [0, headingAt(textMid) + (side * Math.PI) / 2, 0] },
+      before,
+      after,
+    };
+  }, [t, lateral, side, width]);
+
   return (
-    <group
-      position={[isLeft ? -(WALL_X - 0.02) : WALL_X - 0.02, 0, z]}
-      rotation={[0, isLeft ? Math.PI / 2 : -Math.PI / 2, 0]}
-    >
-      <VRFrame texture={texture} width={width} height={height} y={frameY} />
+    <>
+      <Pilaster t={place.before} side={side} />
+      <Pilaster t={place.after} side={side} />
 
-      {name && (
-        <VRText
-          text={name}
-          font={TITLE_FONT}
-          size={TITLE_SIZE}
-          color={COLORS.green}
-          maxWidth={2.4}
-          lineHeight={TITLE_LINE_HEIGHT}
-          align={align}
-          anchorY="bottom"
-          position={[textX, TEXT_TITLE_Y, 0.02]}
-        />
-      )}
+      <group position={place.frame.position} rotation={place.frame.rotation}>
+        <mesh position={[0, frameY, -0.02]}>
+          <planeGeometry args={[width + 1.6, height + 1.6]} />
+          <meshBasicMaterial
+            map={glow}
+            color={COLORS.glow}
+            transparent
+            opacity={0.6}
+            blending={AdditiveBlending}
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </mesh>
 
-      {subtitle && (
-        <VRText
-          text={subtitle}
-          font={BODY_FONT}
-          size={0.12}
-          color={COLORS.gray}
-          maxWidth={2.4}
-          align={align}
-          anchorY="top"
-          position={[textX, TEXT_SUBTITLE_Y, 0.02]}
-        />
-      )}
+        <VRFrame layers={layers} width={width} height={height} y={frameY} />
 
-      {item.description && (
-        <VRText
-          text={item.description}
-          font={BODY_FONT}
-          size={0.095}
-          color={COLORS.black}
-          maxWidth={2.4}
-          lineHeight={1.4}
-          align={align}
-          anchorY="top"
-          position={[textX, TEXT_DESC_Y, 0.02]}
-        />
-      )}
-    </group>
+        <mesh position={[0, frameY + height / 2 + 0.12, 0.05]}>
+          <boxGeometry args={[Math.min(1.2, width * 0.6), 0.05, 0.1]} />
+          <meshBasicMaterial color={COLORS.gold} />
+        </mesh>
+
+        <mesh position={[0, 0.015, 1.5]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[width + 1.4, 3]} />
+          <meshBasicMaterial
+            map={glow}
+            color={COLORS.glow}
+            transparent
+            opacity={0.7}
+            blending={AdditiveBlending}
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </mesh>
+      </group>
+
+      <group position={place.text.position} rotation={place.text.rotation}>
+        {name && (
+          <VRText
+            text={name}
+            font={BODY_FONT}
+            size={TITLE_SIZE}
+            color={COLORS.green}
+            maxWidth={TEXT_WIDTH}
+            lineHeight={TITLE_LINE_HEIGHT}
+            align="left"
+            anchorY="bottom"
+            position={[0, TEXT_TITLE_Y, 0.02]}
+          />
+        )}
+
+        {subtitle && (
+          <VRText
+            text={subtitle}
+            font={BODY_FONT}
+            size={0.12}
+            color={COLORS.gray}
+            maxWidth={TEXT_WIDTH}
+            align="left"
+            anchorY="top"
+            position={[0, TEXT_SUBTITLE_Y, 0.02]}
+          />
+        )}
+
+        {item.description && (
+          <VRText
+            text={item.description}
+            font={BODY_FONT}
+            size={0.095}
+            color={COLORS.black}
+            maxWidth={TEXT_WIDTH}
+            lineHeight={1.4}
+            align="left"
+            anchorY="top"
+            position={[0, TEXT_DESC_Y, 0.02]}
+          />
+        )}
+      </group>
+    </>
   );
 };
 
-const DesktopRig = ({ minZ }) => {
+const DesktopRig = ({ minT, maxT }) => {
   const session = useXR((state) => state.session);
   const camera = useThree((state) => state.camera);
   const domElement = useThree((state) => state.gl.domElement);
   const look = useRef({ yaw: 0, pitch: 0 });
-  const targetZ = useRef(START_Z);
+  const targetT = useRef(START_T);
+  const currentT = useRef(START_T);
+  const heading = useRef(headingAt(START_T));
 
   useEffect(() => {
     if (session) return undefined;
@@ -328,7 +804,7 @@ const DesktopRig = ({ minZ }) => {
     let dragging = false;
 
     const walk = (delta) => {
-      targetZ.current = Math.max(minZ, Math.min(START_Z, targetZ.current + delta));
+      targetT.current = Math.max(minT, Math.min(maxT, targetT.current + delta));
     };
 
     const onDown = () => {
@@ -347,12 +823,12 @@ const DesktopRig = ({ minZ }) => {
 
     const onWheel = (e) => {
       e.preventDefault();
-      walk(-e.deltaY * 0.01);
+      walk(e.deltaY * 0.012);
     };
 
     const onKey = (e) => {
-      if (['ArrowUp', 'w', 'W'].includes(e.key)) walk(-1.5);
-      if (['ArrowDown', 's', 'S'].includes(e.key)) walk(1.5);
+      if (['ArrowUp', 'w', 'W'].includes(e.key)) walk(1.5);
+      if (['ArrowDown', 's', 'S'].includes(e.key)) walk(-1.5);
     };
 
     domElement.addEventListener('pointerdown', onDown);
@@ -368,19 +844,97 @@ const DesktopRig = ({ minZ }) => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('keydown', onKey);
     };
-  }, [session, domElement, minZ]);
+  }, [session, domElement, minT, maxT]);
 
   useFrame(() => {
     if (session) return;
-    camera.position.set(0, EYE_HEIGHT, camera.position.z + (targetZ.current - camera.position.z) * 0.08);
-    camera.rotation.set(look.current.pitch, look.current.yaw, 0, 'YXZ');
+    currentT.current += (targetT.current - currentT.current) * 0.08;
+    heading.current += (headingAt(currentT.current) - heading.current) * 0.12;
+    const point = pathPoint(currentT.current);
+    camera.position.set(point.x, EYE_HEIGHT, point.z);
+    camera.rotation.set(look.current.pitch, heading.current + look.current.yaw, 0, 'YXZ');
+  });
+
+  return null;
+};
+
+const XRRig = ({ originRef, maxT }) => {
+  const session = useXR((state) => state.session);
+  const gl = useThree((state) => state.gl);
+  const camera = useThree((state) => state.camera);
+  const left = useXRInputSourceState('controller', 'left');
+  const right = useXRInputSourceState('controller', 'right');
+  const head = useMemo(() => new Vector3(), []);
+  const forward = useMemo(() => new Vector3(), []);
+  const along = useRef(START_T);
+  const turnLocked = useRef(false);
+
+  useFrame((_, delta) => {
+    const origin = originRef.current;
+    if (!session || !origin) return;
+
+    const cam = gl.xr.isPresenting ? gl.xr.getCamera() : camera;
+    const moveStick = left && left.gamepad ? left.gamepad['xr-standard-thumbstick'] : null;
+    const turnStick = right && right.gamepad ? right.gamepad['xr-standard-thumbstick'] : null;
+
+    if (turnStick) {
+      const x = turnStick.xAxis || 0;
+      if (Math.abs(x) < 0.3) turnLocked.current = false;
+      if (Math.abs(x) > 0.7 && !turnLocked.current) {
+        turnLocked.current = true;
+        cam.getWorldPosition(head);
+        const dx = head.x - origin.position.x;
+        const dz = head.z - origin.position.z;
+        const angle = x > 0 ? -SNAP_ANGLE : SNAP_ANGLE;
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        origin.rotation.y += angle;
+        origin.position.x += dx - (dx * cos + dz * sin);
+        origin.position.z += dz - (-dx * sin + dz * cos);
+      }
+    }
+
+    if (moveStick) {
+      const x = moveStick.xAxis || 0;
+      const y = moveStick.yAxis || 0;
+      if (Math.abs(x) > 0.15 || Math.abs(y) > 0.15) {
+        cam.getWorldDirection(forward);
+        forward.y = 0;
+        forward.normalize();
+        const step = MOVE_SPEED * delta;
+        origin.position.x += (forward.x * -y - forward.z * x) * step;
+        origin.position.z += (forward.z * -y + forward.x * x) * step;
+      }
+    }
+
+    cam.getWorldPosition(head);
+    const t = nearestParam(head.x, head.z, along.current, maxT);
+    along.current = t;
+    const tangent = tangentAt(t);
+    const lateral = lateralOffset(head.x, head.z, t);
+    const limit = HALF_WIDTH - WALL_CLEARANCE;
+
+    if (Math.abs(lateral) > limit) {
+      const excess = lateral - Math.sign(lateral) * limit;
+      origin.position.x -= excess * tangent.z;
+      origin.position.z += excess * tangent.x;
+    }
+
+    const clamped = Math.min(maxT, Math.max(MIN_T, t));
+    if (clamped !== t) {
+      const push = (clamped - t) / Math.abs(tangent.z);
+      origin.position.x += tangent.x * push;
+      origin.position.z += tangent.z * push;
+    }
   });
 
   return null;
 };
 
 const VRScene = ({ items }) => {
-  const [origin, setOrigin] = useState([0, 0, START_Z]);
+  const originRef = useRef();
+  const session = useXR((state) => state.session);
+  const glow = useGlowTexture();
 
   useLayoutEffect(() => {
     const root = document.getElementById('root');
@@ -392,60 +946,53 @@ const VRScene = ({ items }) => {
     };
   }, []);
 
-  const endZ = -(FIRST_Z + Math.max(0, items.length - 1) * SPACING + 5);
-  const length = BACK_Z - endZ;
-  const centerZ = (BACK_Z + endZ) / 2;
+  useLayoutEffect(() => {
+    const origin = originRef.current;
+    if (!origin) return;
+    if (session) {
+      const p = pathPoint(START_T);
+      origin.position.set(p.x, EYE_HEIGHT, p.z);
+      origin.rotation.set(0, headingAt(START_T), 0);
+    } else {
+      origin.position.set(0, 0, 0);
+      origin.rotation.set(0, 0, 0);
+    }
+  }, [session]);
 
-  const chandelierZs = Array.from(
-    { length: CHANDELIER_COUNT },
-    (_, k) => CHANDELIER_FIRST_Z - k * CHANDELIER_GAP
-  ).filter((z) => z > endZ + 2);
+  const endT = FIRST_T + Math.max(0, items.length - 1) * SPACING_T + END_MARGIN;
+
+  const chandeliers = useMemo(
+    () =>
+      Array.from(
+        { length: Math.max(1, Math.floor((endT - FIRST_T) / CHANDELIER_GAP) + 1) },
+        (_, k) => FIRST_T + 2 + k * CHANDELIER_GAP
+      ).filter((t) => t < endT - 2),
+    [endT]
+  );
+
+  const teleport = (point) => {
+    const origin = originRef.current;
+    if (origin) origin.position.set(point.x, EYE_HEIGHT, point.z);
+  };
 
   return (
     <>
       <color attach="background" args={[COLORS.beige]} />
-      <fog attach="fog" args={[COLORS.beige, 12, 40]} />
+      <fog attach="fog" args={[COLORS.beige, 14, 46]} />
 
-      <XROrigin position={origin} />
-      <DesktopRig minZ={endZ + 4} />
+      <group ref={originRef}>
+        <XROrigin />
+      </group>
+      <DesktopRig minT={MIN_T} maxT={endT - 3} />
+      <XRRig originRef={originRef} maxT={endT} />
 
-      <TeleportTarget onTeleport={(point) => setOrigin([point.x, 0, point.z])}>
-        <group>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, centerZ]}>
-            <planeGeometry args={[WALL_X * 2, length]} />
-            <meshBasicMaterial color={COLORS.burgundy} />
-          </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, centerZ]}>
-            <planeGeometry args={[RUNNER_WIDTH, length]} />
-            <meshBasicMaterial color={COLORS.runner} polygonOffset polygonOffsetFactor={-1} />
-          </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-(RUNNER_WIDTH / 2 - 0.05), 0.006, centerZ]}>
-            <planeGeometry args={[0.05, length]} />
-            <meshBasicMaterial color={COLORS.gold} polygonOffset polygonOffsetFactor={-2} />
-          </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[RUNNER_WIDTH / 2 - 0.05, 0.006, centerZ]}>
-            <planeGeometry args={[0.05, length]} />
-            <meshBasicMaterial color={COLORS.gold} polygonOffset polygonOffsetFactor={-2} />
-          </mesh>
-        </group>
-      </TeleportTarget>
-
-      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, HALL_HEIGHT, centerZ]}>
-        <planeGeometry args={[WALL_X * 2, length]} />
-        <meshBasicMaterial color={COLORS.ceiling} />
-      </mesh>
-
-      <Suspense fallback={null}>
-        <Wall width={length} position={[-WALL_X, 0, centerZ]} rotation={[0, Math.PI / 2, 0]} />
-        <Wall width={length} position={[WALL_X, 0, centerZ]} rotation={[0, -Math.PI / 2, 0]} />
-        <Wall width={WALL_X * 2} position={[0, 0, endZ]} />
-        <Wall width={WALL_X * 2} position={[0, 0, BACK_Z]} rotation={[0, Math.PI, 0]} />
-      </Suspense>
-
-      <Chandeliers zs={chandelierZs} />
+      <Hall length={endT} onTeleport={teleport} />
+      <CeilingRoses ts={chandeliers} />
+      <Chandeliers ts={chandeliers} />
+      <Dust endT={endT} glow={glow} />
 
       {items.map((item, index) => (
-        <VRItem key={item.gallery_id} item={item} index={index} />
+        <VRItem key={item.gallery_id} item={item} index={index} glow={glow} />
       ))}
     </>
   );

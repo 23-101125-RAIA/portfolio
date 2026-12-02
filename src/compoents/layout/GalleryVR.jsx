@@ -10,6 +10,14 @@ const GalleryVR = ({ items, onExit }) => {
     () =>
       createXRStore({
         emulate: false,
+        originReferenceSpace: 'local',
+        bounded: false,
+        anchors: false,
+        planeDetection: false,
+        meshDetection: false,
+        hitTest: false,
+        depthSensing: false,
+        layers: false,
         controller: { teleportPointer: true },
         hand: { teleportPointer: true },
       }),
@@ -56,7 +64,7 @@ const GalleryVR = ({ items, onExit }) => {
 
   return (
     <div className="gallery-vr" role="dialog" aria-label="VR gallery">
-      <Canvas camera={{ position: [0, 1.6, 1], fov: 70, near: 0.05, far: 60 }}>
+      <Canvas camera={{ position: [0, 1.6, 0], fov: 70, near: 0.05, far: 80 }}>
         <XR store={store}>
           <VRScene items={items} onExit={exit} />
         </XR>
@@ -70,8 +78,8 @@ const GalleryVR = ({ items, onExit }) => {
         {supported && <VintageButton onClick={enterVR}>Enter VR</VintageButton>}
         <p className="gallery-vr__hint">
           {supported === false
-            ? 'No VR headset detected. Drag to look around and scroll to walk.'
-            : 'Drag to look around and scroll to walk.'}
+            ? 'No VR headset detected. Drag to look around, scroll or use W / S to walk.'
+            : 'Drag to look around, scroll or use W / S to walk.'}
         </p>
       </div>
     </div>

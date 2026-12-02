@@ -4,9 +4,9 @@ export const HALL_HEIGHT = 4.4;
 export const HALF_WIDTH = 2.8;
 export const WAINSCOT_HEIGHT = 1.6;
 
-const AMPLITUDE = 4.5;
-const WAVELENGTH = 46;
-const STEP = 0.5;
+const AMPLITUDE = 3.6;
+const WAVELENGTH = 50;
+const STEP = 0.4;
 const TWO_PI = Math.PI * 2;
 
 export const pathPoint = (t) => ({ x: AMPLITUDE * Math.sin((t / WAVELENGTH) * TWO_PI), z: -t });
@@ -49,22 +49,41 @@ const searchParam = (x, z, from, to, step) => {
 };
 
 export const nearestParam = (x, z, around, maxT) => {
-  let best = searchParam(x, z, around - 3, around + 3, 0.05);
+  let best = searchParam(x, z, around - 3, Math.min(maxT, around + 3), 0.05);
   if (best.distance > 16) {
     const coarse = searchParam(x, z, 0, maxT, 0.25);
-    best = searchParam(x, z, coarse.t - 0.5, coarse.t + 0.5, 0.05);
+    best = searchParam(x, z, coarse.t - 0.5, Math.min(maxT, coarse.t + 0.5), 0.05);
   }
   return best.t;
 };
 
-const samples = (length) => {
+export const paramAtArc = (t, side, distance) => {
+  const direction = distance < 0 ? -1 : 1;
+  const goal = Math.abs(distance);
+  let current = t;
+  let travelled = 0;
+  let previous = offsetPoint(t, side);
+
+  while (travelled < goal && Math.abs(current - t) < 100) {
+    current += direction * 0.05;
+    const point = offsetPoint(current, side);
+    travelled += Math.hypot(point.x - previous.x, point.z - previous.z);
+    previous = point;
+  }
+  return current;
+};
+
+const samples = (length, side) => {
   const list = [];
+  const count = Math.max(1, Math.ceil(length / STEP));
   let arc = 0;
   let previous = null;
-  for (let t = 0; t <= length + 1e-6; t += STEP) {
-    const point = pathPoint(t);
+
+  for (let i = 0; i <= count; i += 1) {
+    const t = Math.min(length, i * STEP);
+    const point = offsetPoint(t, side);
     if (previous) arc += Math.hypot(point.x - previous.x, point.z - previous.z);
-    list.push({ t, arc });
+    list.push({ t, arc, point });
     previous = point;
   }
   return list;
@@ -75,6 +94,7 @@ const finish = (positions, uvs, indices) => {
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
   geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
+  geometry.computeBoundingSphere();
   return geometry;
 };
 
@@ -82,11 +102,12 @@ export const wallGeometry = (length, side, y0, y1, tileWidth, tileHeight) => {
   const positions = [];
   const uvs = [];
   const indices = [];
+  const direction = side < 0 ? -1 : 1;
 
-  samples(length).forEach(({ t, arc }, i) => {
-    const point = offsetPoint(t, side);
+  samples(length, side).forEach(({ arc, point }, i) => {
+    const u = (direction * arc) / tileWidth;
     positions.push(point.x, y0, point.z, point.x, y1, point.z);
-    uvs.push(arc / tileWidth, y0 / tileHeight, arc / tileWidth, y1 / tileHeight);
+    uvs.push(u, y0 / tileHeight, u, y1 / tileHeight);
     if (i > 0) {
       const a = (i - 1) * 2;
       indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
@@ -101,7 +122,7 @@ export const flatGeometry = (length, side0, side1, y) => {
   const uvs = [];
   const indices = [];
 
-  samples(length).forEach(({ t, arc }, i) => {
+  samples(length, 0).forEach(({ t, arc }, i) => {
     const a = offsetPoint(t, side0);
     const b = offsetPoint(t, side1);
     positions.push(a.x, y, a.z, b.x, y, b.z);

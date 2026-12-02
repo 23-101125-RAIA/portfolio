@@ -12,14 +12,43 @@ const FALLBACK = {
 
 const cache = new Map();
 
-export const loadImage = (src) =>
+const loadElement = (src, cors) =>
   new Promise((resolve, reject) => {
     const image = new Image();
-    image.crossOrigin = 'anonymous';
+    if (cors) image.crossOrigin = 'anonymous';
     image.onload = () => resolve(image);
     image.onerror = reject;
     image.src = src;
   });
+
+const isLocal = (src) => {
+  if (/^(data|blob):/.test(src)) return true;
+  try {
+    return new URL(src, window.location.href).origin === window.location.origin;
+  } catch (error) {
+    return true;
+  }
+};
+
+const withBust = (src) => `${src}${src.includes('?') ? '&' : '?'}vr=${Date.now()}`;
+
+export const loadImage = async (src) => {
+  if (isLocal(src)) return loadElement(src, true);
+
+  try {
+    const response = await fetch(src, { mode: 'cors', cache: 'reload' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    try {
+      return await loadElement(objectUrl, false);
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  } catch (error) {
+    return loadElement(withBust(src), true);
+  }
+};
 
 const isHoleAt = (data, pixel) => {
   const i = pixel * 4;

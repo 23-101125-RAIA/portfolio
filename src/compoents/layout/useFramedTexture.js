@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { CanvasTexture, SRGBColorSpace } from 'three';
+import { CanvasTexture, SRGBColorSpace, Texture } from 'three';
 import { analyzeFrame, loadImage } from './frameAnalysis';
 
 const MAX_SIZE = 1024;
+const EMPTY = { frameTexture: null, photoTexture: null, aspect: 0 };
 
 const drawCover = (ctx, image, x, y, width, height) => {
   const scale = Math.max(width / image.width, height / image.height);
@@ -11,7 +12,7 @@ const drawCover = (ctx, image, x, y, width, height) => {
   ctx.drawImage(image, x + (width - drawWidth) / 2, y + (height - drawHeight) / 2, drawWidth, drawHeight);
 };
 
-const compose = (info, photo) => {
+const composeLayer = (info, photo) => {
   const scale = Math.min(1, MAX_SIZE / Math.max(info.image.naturalWidth, info.image.naturalHeight));
   const width = Math.round(info.image.naturalWidth * scale);
   const height = Math.round(info.image.naturalHeight * scale);
@@ -24,82 +25,98 @@ const compose = (info, photo) => {
   const layer = document.createElement('canvas');
   layer.width = width;
   layer.height = height;
-  const layerCtx = layer.getContext('2d');
+  const ctx = layer.getContext('2d');
 
-  layerCtx.save();
+  ctx.save();
   if (!info.mask) {
-    layerCtx.beginPath();
+    ctx.beginPath();
     if (info.radius === '50%') {
-      layerCtx.ellipse(x + boxWidth / 2, y + boxHeight / 2, boxWidth / 2, boxHeight / 2, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + boxWidth / 2, y + boxHeight / 2, boxWidth / 2, boxHeight / 2, 0, 0, Math.PI * 2);
     } else {
-      layerCtx.rect(x, y, boxWidth, boxHeight);
+      ctx.rect(x, y, boxWidth, boxHeight);
     }
-    layerCtx.clip();
+    ctx.clip();
   }
 
   if (photo) {
-    drawCover(layerCtx, photo, x, y, boxWidth, boxHeight);
+    drawCover(ctx, photo, x, y, boxWidth, boxHeight);
   } else {
-    layerCtx.fillStyle = '#fff3da';
-    layerCtx.fillRect(x, y, boxWidth, boxHeight);
+    ctx.fillStyle = '#fff3da';
+    ctx.fillRect(x, y, boxWidth, boxHeight);
   }
-  layerCtx.restore();
+  ctx.restore();
 
   if (info.mask) {
-    layerCtx.globalCompositeOperation = 'destination-in';
-    layerCtx.drawImage(info.mask, 0, 0, width, height);
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(info.mask, 0, 0, width, height);
   }
 
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(layer, 0, 0);
-  ctx.drawImage(info.image, 0, 0, width, height);
-  return canvas;
+  return layer;
+};
+
+const makeTexture = (source, Type) => {
+  const texture = new Type(source);
+  texture.colorSpace = SRGBColorSpace;
+  texture.anisotropy = 8;
+  texture.needsUpdate = true;
+  return texture;
 };
 
 const useFramedTexture = (frame, photoUrl) => {
-  const [texture, setTexture] = useState(null);
+  const [layers, setLayers] = useState(EMPTY);
   const frameSrc = frame ? frame.src : null;
   const frameShape = frame ? frame.shape : 'square';
 
   useEffect(() => {
     let active = true;
-    let created = null;
+    const created = [];
 
-    const build = async () => {
-      const photo = photoUrl ? await loadImage(photoUrl).catch(() => null) : null;
-      let canvas;
+    const run = async () => {
+      const photoPromise = photoUrl
+        ? loadImage(photoUrl).catch((error) => {
+            console.error('VR photo failed to load:', photoUrl, error);
+            return null;
+          })
+        : Promise.resolve(null);
 
-      if (frameSrc) {
-        const info = await analyzeFrame(frameSrc, frameShape);
-        canvas = compose(info, photo);
-      } else if (photo) {
-        canvas = document.createElement('canvas');
-        canvas.width = photo.naturalWidth;
-        canvas.height = photo.naturalHeight;
-        canvas.getContext('2d').drawImage(photo, 0, 0);
-      } else {
+      if (!frameSrc) {
+        const photo = await photoPromise;
+        if (!active || !photo) return;
+        const plain = makeTexture(photo, Texture);
+        created.push(plain);
+        setLayers({
+          frameTexture: null,
+          photoTexture: plain,
+          aspect: photo.naturalWidth / photo.naturalHeight,
+        });
         return;
       }
 
+      const info = await analyzeFrame(frameSrc, frameShape);
       if (!active) return;
-      created = new CanvasTexture(canvas);
-      created.colorSpace = SRGBColorSpace;
-      created.anisotropy = 8;
-      setTexture(created);
+
+      const aspect = info.image.naturalWidth / info.image.naturalHeight;
+      const frameTexture = makeTexture(info.image, Texture);
+      created.push(frameTexture);
+      setLayers({ frameTexture, photoTexture: null, aspect });
+
+      const photo = await photoPromise;
+      if (!active) return;
+
+      const photoTexture = makeTexture(composeLayer(info, photo), CanvasTexture);
+      created.push(photoTexture);
+      setLayers({ frameTexture, photoTexture, aspect });
     };
 
-    build().catch(() => {});
+    run().catch((error) => console.error('VR frame failed to build:', frameSrc, error));
 
     return () => {
       active = false;
-      if (created) created.dispose();
+      created.forEach((texture) => texture.dispose());
     };
   }, [frameSrc, frameShape, photoUrl]);
 
-  return texture;
+  return layers;
 };
 
 export default useFramedTexture;
