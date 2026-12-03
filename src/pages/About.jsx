@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import './About.css';
 import '../genarel.css';
 import { supabase } from '../supabaseClient';
-
 import Header from '../compoents/layout/Header';
 import Footer from '../compoents/layout/Footer';
 import locketImage from '../assets/imgs/locket.png';

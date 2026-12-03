@@ -1,3 +1,4 @@
+
 .tl-stage {
   --tl-green: #1C573A;
   --tl-red: #8f0a0a;
@@ -132,7 +133,7 @@
 .tl-title {
   margin: 0;
   color: #1C573A;
-  font-family: "Aestera - Personal use", serif;
+  font-family: "Aestera", serif;
   font-size: var(--tl-title);
   font-style: normal;
   font-weight: 400;

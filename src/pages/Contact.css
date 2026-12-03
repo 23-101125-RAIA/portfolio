@@ -1,10 +1,11 @@
+
 .contact {
     --paper-ratio: 464 / 315;
     --paper-top: 9.2%;
     --paper-right: 9.5%;
     --paper-bottom: 10.7%;
     --paper-left: 10%;
-    --contact-title-font: 'Aestera - Personal use', 'Philosopher', serif;
+    --contact-title-font: 'Aestera', 'Philosopher', serif;
     position: relative;
     display: flex;
     align-items: center;

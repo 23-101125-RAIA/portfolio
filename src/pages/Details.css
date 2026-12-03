@@ -1,3 +1,4 @@
+
 .details-main {
   --details-green: #1c573a;
   --details-beige: #FFF3DA;
@@ -60,7 +61,7 @@
 .details-title {
   margin: 0 0 18px;
   color: var(--details-green);
-  font-family: 'Aestera - Personal use', Philosopher, serif;
+    font-family: "Aestera", serif,s Philosopher, serif;
   font-size: 32px;
   font-style: normal;
   font-weight: 400;
@@ -434,7 +435,7 @@
 .details-lb-count {
   min-width: 100px;
   color: var(--lb-beige);
-  font-family: 'Aestera - Personal use', Philosopher, serif;
+    font-family: "Aestera", serif, Philosopher, serif;
   font-size: 22px;
   text-align: center;
   letter-spacing: 1px;

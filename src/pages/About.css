@@ -1,3 +1,4 @@
+
 .about {
   --green-dark: #1c573a;
   --green-light: #559e7b;
@@ -115,7 +116,8 @@
   margin: 0;
   color: var(--green-dark);
   text-align: center;
-  font-family: 'Aestera - Personal use';
+  font-family: "Aestera", serif;
+
   font-size: 70px;
   font-style: normal;
   font-weight: 400;
@@ -215,7 +217,8 @@
   margin: 0 0 16px;
   color: var(--green-dark);
   text-align: center;
-  font-family: 'Aestera - Personal use';
+  font-family: "Aestera", serif;
+
   font-size: 45px;
   font-style: normal;
   font-weight: 400;
@@ -370,7 +373,8 @@
 .about-card__title {
   margin: 0;
   color: var(--green-dark);
-  font-family: 'Aestera - Personal use';
+  font-family: "Aestera", serif;
+
   font-size: 30px;
   font-style: normal;
   font-weight: 400;

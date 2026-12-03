@@ -1,3 +1,4 @@
+
 .ink-digit {
   --lv: 2000px;
   --amp: 18px;
@@ -5,7 +6,8 @@
   display: inline-block;
   padding: 0.1em 0;
   margin: -0.1em 0;
-  font-family: 'Aestera', serif;
+  font-family: "Aestera", serif;
+
   font-size: 670px;
   font-style: normal;
   font-weight: 400;

@@ -30,7 +30,7 @@ const Routess = () => {
         <Routes>
           <Route path="/" element={<Entrygate />} />
           <Route path="/preloader" element={<Preloader />} />
-          <Route path="/error" element={<Error />} />
+          <Route path="*" element={<Error />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/categories" element={<Catagorys />} />
           <Route path="/timeline" element={<Timeline />} />

@@ -18,8 +18,8 @@ const GalleryVR = ({ items, onExit }) => {
         hitTest: false,
         depthSensing: false,
         layers: false,
-        controller: { teleportPointer: true },
-        hand: { teleportPointer: true },
+        controller: { teleportPointer: false },
+        hand: { teleportPointer: false },
       }),
     []
   );

@@ -2,7 +2,7 @@ import { BufferGeometry, Float32BufferAttribute } from 'three';
 
 export const HALL_HEIGHT = 4.4;
 export const HALF_WIDTH = 2.8;
-export const WAINSCOT_HEIGHT = 1.6;
+export const WAINSCOT_HEIGHT = 1.05;
 
 const AMPLITUDE = 3.6;
 const WAVELENGTH = 50;

@@ -91,7 +91,7 @@ const Privacy = () => {
   const content = useMemo(buildContent, []);
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsOpen(true), 300);
+    const timer = setTimeout(() => setIsOpen(true), 200);
     return () => clearTimeout(timer);
   }, []);
 
@@ -106,16 +106,16 @@ const Privacy = () => {
           <div className={`scroll__paper${isOpen ? ' is-open' : ''}`}>
             <div className="scroll__sheet">
               <div className="scroll__edge scroll__edge--top" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </div>
+                <span />
+                <span />
+                <span />
+              </div>
               <div className="scroll__body">{content}</div>
               <div className="scroll__edge scroll__edge--bottom" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </div>
+                <span />
+                <span />
+                <span />
+              </div>
             </div>
           </div>
 

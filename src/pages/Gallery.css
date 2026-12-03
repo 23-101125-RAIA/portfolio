@@ -1,3 +1,4 @@
+
 :root {
   --gallery-bg: #fff3da;
   --gallery-green-light: #559e7b;
@@ -86,7 +87,7 @@
 .gallery-intro__eyebrow,
 .gallery-intro__title {
   display: block;
-  font-family: 'Aestera - Personal use', serif;
+  font-family: "Aestera", serif;
   font-style: normal;
   font-weight: 400;
   line-height: 1.15;
@@ -609,7 +610,7 @@ button.gallery-frame {
 .gallery-tunnel__title {
   margin: 0 0 0.2em;
   color: var(--gallery-green-dark);
-  font-family: 'Aestera - Personal use', serif;
+  font-family: "Aestera", serif;
   font-size: 2.7em;
   font-weight: 400;
   line-height: 1.1;

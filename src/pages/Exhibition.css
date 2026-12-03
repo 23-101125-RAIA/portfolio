@@ -1,3 +1,4 @@
+
 .exhibition-page {
   position: relative;
   width: 100%;
@@ -21,7 +22,7 @@
 }
 
 .exhibition-page-title {
-  font-family: "Aestera - Personal use", serif;
+  font-family: "Aestera", serif;
   color: #1C573A;
   font-size: 60px;
   font-style: normal;

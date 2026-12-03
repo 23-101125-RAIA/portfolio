@@ -1,7 +1,7 @@
 @font-face {
   font-family: "Aestera";
-  src: url("./assets/font/Aestera.ttf") format("truetype");
-  font-weight: normal;
+  src: url("../src/assets/font/Aestera.ttf") format("truetype");
+  font-weight: 400;
   font-style: normal;
 }
 

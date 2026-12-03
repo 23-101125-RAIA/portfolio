@@ -1,3 +1,4 @@
+
 .tools-section {
   display: flex;
   flex-direction: column;
@@ -8,7 +9,7 @@
 
 .tools-title {
   color: #1c573a;
-  font-family: "Aestera - Personal use";
+  font-family: "Aestera";
   font-size: 60px;
   font-style: normal;
   font-weight: 400;

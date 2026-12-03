@@ -1,3 +1,4 @@
+
 .projects-section {
   --pad: 40px;
   --h: min(max(720px, calc(100vh - 1 * var(--pad))), calc((100vw - 2rem) / 1));
@@ -53,7 +54,7 @@
 .projects-title {
   margin: 0;
   color: #1c573a;
-  font-family: "Aestera - Personal use", "Cinzel Decorative", serif;
+  font-family: "Aestera";
   font-size: 7.5cqw;
   font-style: normal;
   font-weight: 400;
@@ -179,7 +180,7 @@
 }
 
 .projects-loading-text {
-  font-family: "Aestera - Personal use";
+  font-family: "Aestera", serif;
   font-size: 48px;
   fill: transparent;
   stroke: #1c573a;

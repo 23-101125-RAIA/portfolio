@@ -1,6 +1,6 @@
 import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree, useLoader } from '@react-three/fiber';
-import { TeleportTarget, XROrigin, useXR, useXRInputSourceState } from '@react-three/xr';
+import { XROrigin, useXR, useXRInputSourceState } from '@react-three/xr';
 import {
   AdditiveBlending,
   CanvasTexture,
@@ -73,29 +73,30 @@ const BODY_FONT = '"Philosopher", serif';
 
 const COLORS = {
   beige: '#f2e3bd',
-  wall: '#ecdcb0',
+  wall: '#e6d6a8',
+  wallTint: '#fff5cc',
+  wood: '#7a4c2a',
+  woodDark: '#4a2c17',
   plaster: '#f6ebcf',
   green: '#1f6044',
   greenDark: '#123f2b',
   burgundy: '#5a0f1a',
-  runner: '#9a1d2b',
+  runner: '#7f1726',
   gold: '#cfa05a',
   gray: '#3f8a67',
   black: '#000000',
-  tileLight: '#f0e3c0',
-  tileDark: '#235f46',
   plum: '#8a1a2c',
   plumDark: '#4a0a16',
   glow: '#ffd28a',
 };
 
 const PILASTER_FACES = [
-  COLORS.plumDark,
-  COLORS.plumDark,
+  COLORS.woodDark,
+  COLORS.woodDark,
   COLORS.gold,
-  COLORS.plumDark,
-  COLORS.plum,
-  COLORS.plumDark,
+  COLORS.woodDark,
+  COLORS.wood,
+  COLORS.woodDark,
 ];
 
 const splitTitle = (title = '') => {
@@ -120,35 +121,48 @@ const useGlowTexture = () =>
     return texture;
   }, []);
 
-const useCheckerTexture = () =>
+const FLOOR_TONES = ['#a97c4d', '#9a6e42', '#b08556', '#946a3f'];
+const PLANK_WIDTH = 0.28;
+const PLANK_COUNT = 4;
+
+const useFloorTexture = () =>
   useMemo(() => {
-    const size = 256;
-    const half = size / 2;
+    const size = 512;
+    const plank = size / PLANK_COUNT;
     const canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = COLORS.tileLight;
-    ctx.fillRect(0, 0, size, size);
-    ctx.fillStyle = COLORS.tileDark;
-    ctx.fillRect(0, 0, half, half);
-    ctx.fillRect(half, half, half, half);
-    ctx.strokeStyle = 'rgba(207,160,90,0.6)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(1.5, 1.5, size - 3, size - 3);
-    ctx.strokeRect(1.5, 1.5, half - 3, half - 3);
-    ctx.strokeRect(half + 1.5, half + 1.5, half - 3, half - 3);
+
+    for (let i = 0; i < PLANK_COUNT; i += 1) {
+      const joint = Math.floor(((i * 0.37 + 0.18) % 1) * size);
+      ctx.fillStyle = FLOOR_TONES[i % FLOOR_TONES.length];
+      ctx.fillRect(i * plank, 0, plank, joint);
+      ctx.fillStyle = FLOOR_TONES[(i + 2) % FLOOR_TONES.length];
+      ctx.fillRect(i * plank, joint, plank, size - joint);
+
+      for (let k = 0; k < 9; k += 1) {
+        const x = i * plank + 6 + Math.random() * (plank - 12);
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(60,35,15,0.14)' : 'rgba(255,225,170,0.1)';
+        ctx.fillRect(x, 0, 1 + Math.random() * 2, size);
+      }
+
+      ctx.fillStyle = 'rgba(45,25,10,0.55)';
+      ctx.fillRect(i * plank, joint - 1, plank, 3);
+      ctx.fillRect(i * plank, 0, 3, size);
+    }
+
     const texture = new CanvasTexture(canvas);
     texture.wrapS = RepeatWrapping;
     texture.wrapT = RepeatWrapping;
-    texture.repeat.set((HALF_WIDTH * 2) / 1.4, 1 / 1.4);
+    texture.repeat.set((HALF_WIDTH * 2) / (PLANK_WIDTH * PLANK_COUNT), 1 / (PLANK_WIDTH * PLANK_COUNT));
     texture.colorSpace = SRGBColorSpace;
     texture.anisotropy = 8;
     return texture;
   }, []);
 
 const FloorTiles = ({ geometry }) => {
-  const texture = useCheckerTexture();
+  const texture = useFloorTexture();
 
   return (
     <mesh geometry={geometry} frustumCulled={false}>
@@ -287,7 +301,7 @@ const useTiledTexture = (url, width, height, tileHeight) => {
   }, [base, gl, width, height, tileHeight]);
 };
 
-const TiledPlane = ({ url, width, height, tileHeight, backColor, position }) => {
+const TiledPlane = ({ url, width, height, tileHeight, backColor, position, tint = '#ffffff' }) => {
   const texture = useTiledTexture(url, width, height, tileHeight);
 
   return (
@@ -300,6 +314,7 @@ const TiledPlane = ({ url, width, height, tileHeight, backColor, position }) => 
         <planeGeometry args={[width, height]} />
         <meshBasicMaterial
           map={texture}
+          color={tint}
           transparent
           toneMapped={false}
           polygonOffset
@@ -336,7 +351,8 @@ const CapWall = ({ position, rotation }) => {
         width={width}
         height={upperHeight}
         tileHeight={PATTERN_TILE_HEIGHT}
-        backColor={COLORS.beige}
+        backColor={COLORS.wall}
+        tint={COLORS.wallTint}
         position={[0, WAINSCOT_HEIGHT + upperHeight / 2, 0]}
       />
       <Strip width={width} height={0.06} color={COLORS.gold} position={[0, WAINSCOT_HEIGHT, 0.01]} />
@@ -345,7 +361,7 @@ const CapWall = ({ position, rotation }) => {
   );
 };
 
-const CurvedBand = ({ url, backColor, length, side, y0, y1, tileHeight }) => {
+const CurvedBand = ({ url, backColor, length, side, y0, y1, tileHeight, tint = '#ffffff' }) => {
   const texture = useWrapTexture(url);
   const tileWidth = (tileHeight * texture.image.width) / texture.image.height;
   const geometry = useMemo(
@@ -361,6 +377,7 @@ const CurvedBand = ({ url, backColor, length, side, y0, y1, tileHeight }) => {
       <mesh geometry={geometry} frustumCulled={false}>
         <meshBasicMaterial
           map={texture}
+          color={tint}
           transparent
           toneMapped={false}
           side={DoubleSide}
@@ -386,7 +403,7 @@ const Surface = ({ geometry, color, layer = 0 }) => (
   </mesh>
 );
 
-const Hall = ({ length, onTeleport }) => {
+const Hall = ({ length }) => {
   const g = useMemo(() => {
     const edge = HALF_WIDTH - 0.01;
     const half = RUNNER_WIDTH / 2;
@@ -410,14 +427,10 @@ const Hall = ({ length, onTeleport }) => {
 
   return (
     <>
-      <TeleportTarget onTeleport={onTeleport}>
-        <group>
-          <FloorTiles geometry={g.floor} />
-          <Surface geometry={g.runner} color={COLORS.runner} layer={1} />
-          <Surface geometry={g.trimLeft} color={COLORS.gold} layer={2} />
-          <Surface geometry={g.trimRight} color={COLORS.gold} layer={2} />
-        </group>
-      </TeleportTarget>
+      <FloorTiles geometry={g.floor} />
+      <Surface geometry={g.runner} color={COLORS.runner} layer={1} />
+      <Surface geometry={g.trimLeft} color={COLORS.gold} layer={2} />
+      <Surface geometry={g.trimRight} color={COLORS.gold} layer={2} />
 
       <PlasterCeiling geometry={g.ceiling} />
       <Surface geometry={g.coveLeft} color={COLORS.plaster} layer={3} />
@@ -442,6 +455,7 @@ const Hall = ({ length, onTeleport }) => {
             <CurvedBand
               url={patternImg}
               backColor={COLORS.wall}
+              tint={COLORS.wallTint}
               length={length}
               side={side * HALF_WIDTH}
               y0={WAINSCOT_HEIGHT}
@@ -868,12 +882,28 @@ const XRRig = ({ originRef, maxT }) => {
   const forward = useMemo(() => new Vector3(), []);
   const along = useRef(START_T);
   const turnLocked = useRef(false);
+  const settled = useRef(0);
+  const calibrated = useRef(false);
+
+  useEffect(() => {
+    settled.current = 0;
+    calibrated.current = false;
+  }, [session]);
 
   useFrame((_, delta) => {
     const origin = originRef.current;
     if (!session || !origin) return;
 
     const cam = gl.xr.isPresenting ? gl.xr.getCamera() : camera;
+
+    if (!calibrated.current) {
+      settled.current += 1;
+      if (settled.current < 30) return;
+      cam.getWorldPosition(head);
+      origin.position.y += EYE_HEIGHT - head.y;
+      calibrated.current = true;
+    }
+
     const moveStick = left && left.gamepad ? left.gamepad['xr-standard-thumbstick'] : null;
     const turnStick = right && right.gamepad ? right.gamepad['xr-standard-thumbstick'] : null;
 
@@ -970,11 +1000,6 @@ const VRScene = ({ items }) => {
     [endT]
   );
 
-  const teleport = (point) => {
-    const origin = originRef.current;
-    if (origin) origin.position.set(point.x, EYE_HEIGHT, point.z);
-  };
-
   return (
     <>
       <color attach="background" args={[COLORS.beige]} />
@@ -986,7 +1011,7 @@ const VRScene = ({ items }) => {
       <DesktopRig minT={MIN_T} maxT={endT - 3} />
       <XRRig originRef={originRef} maxT={endT} />
 
-      <Hall length={endT} onTeleport={teleport} />
+      <Hall length={endT} />
       <CeilingRoses ts={chandeliers} />
       <Chandeliers ts={chandeliers} />
       <Dust endT={endT} glow={glow} />

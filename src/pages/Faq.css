@@ -1,3 +1,4 @@
+
 .faq,
 .faq * {
   box-sizing: border-box;
@@ -27,7 +28,7 @@
   margin: 0 0 16px;
   text-align: center;
   color: #1C573A;
-  font-family: "Aestera - Personal use";
+  font-family: "Aestera", serif;
   font-size: 45px;
   font-style: normal;
   font-weight: 400;

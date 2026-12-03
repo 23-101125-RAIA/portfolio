@@ -11,9 +11,9 @@
   --w: 96cqw;
   --u: min(calc(100vh / 1144), calc(var(--w) / 1406));
   --paper: calc(var(--w) - 401 * var(--u));
-  --open-duration: 2s;
-  --write-start: calc(var(--open-duration) + 0.15s);
-  --write-step: 24ms;
+  --open-duration: 1.6s;
+  --write-start: calc(var(--open-duration) + 0.1s);
+  --write-step: 16ms;
 
   width: var(--w);
   min-height: 100vh;
@@ -110,7 +110,7 @@
   margin: 0 0 0.6em;
   color: #1c573a;
   text-align: center;
-  font-family: 'Aestera', serif;
+  font-family: "Aestera", serif;
   font-size: clamp(22px, calc(53 * var(--u)), 45px);
   font-style: normal;
   font-weight: 400;
