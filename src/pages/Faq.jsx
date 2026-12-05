@@ -311,8 +311,7 @@ function FaqSection() {
         supabase
           .from('faqs')
           .select('faq_id, question, answer')
-          .order('display_order', { ascending: true })
-          .limit(5),
+          .order('display_order', { ascending: true }),
       ]);
 
       if (pageRes.data) setPage(pageRes.data);

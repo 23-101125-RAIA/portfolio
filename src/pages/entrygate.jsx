@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import PeelTicket from '../compoents/common/PeelTicket';
+import HotelIntro from '../compoents/layout/HotelIntro';
 import { usePreloader } from '../compoents/layout/PreloaderProvider';
 import ticket from '../assets/imgs/ticket.png';
 import logo from '../assets/imgs/logp.png';
@@ -28,7 +29,7 @@ const LOGO_PARTS = [
 
 const GLINTS = ['g1', 'g2', 'g3', 'g4', 'g5'];
 
-const Entrygate = () => {
+const EntrygateMain = () => {
     const { go } = usePreloader();
     const [grabbed, setGrabbed] = useState(false);
     const [stage, setStage] = useState('intro');
@@ -83,6 +84,23 @@ const Entrygate = () => {
                 </div>
             )}
         </div>
+    );
+};
+
+const Entrygate = () => {
+    const [phase, setPhase] = useState('intro');
+
+    const handleEnter = useCallback(() => {
+        setPhase('leaving');
+    }, []);
+
+    const handleExited = useCallback(() => setPhase('done'), []);
+
+    return (
+        <>
+            {phase !== 'intro' && <EntrygateMain />}
+            {phase !== 'done' && <HotelIntro leaving={phase === 'leaving'} onEnter={handleEnter} onExited={handleExited} />}
+        </>
     );
 };
 
