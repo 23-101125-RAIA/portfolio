@@ -55,6 +55,8 @@ const buildRows = (count, ratios, width, gap, target) => {
 
 const isVideo = (src) => /\.(mp4|webm|ogv|ogg|mov|m4v)(\?.*)?$/i.test(src || '');
 
+const isPng = (src) => /\.(png|webp)(\?.*)?$/i.test(src || '');
+
 const startMuted = (el) => {
   if (!el) return;
   el.muted = true;
@@ -158,6 +160,16 @@ const fetchSiblings = async (categorySlug) => {
     .filter(Boolean)
     .sort((a, b) => a.project_id - b.project_id);
 };
+
+const DrawnLoading = ({ label }) => (
+  <div className="details-loading" role="status" aria-label={label}>
+    <svg className="details-loading-svg" viewBox="0 0 300 70" aria-hidden="true">
+      <text className="details-loading-text" x="150" y="50" textAnchor="middle">
+        Loading
+      </text>
+    </svg>
+  </div>
+);
 
 const Details = () => {
   const { slug } = useParams();
@@ -352,6 +364,7 @@ const Details = () => {
       <Header />
 
       <main className="details-main">
+        {status === 'loading' && <DrawnLoading label="Loading project" />}
         {status === 'error' && <p className="details-message">This project could not be loaded right now</p>}
         {status === 'missing' && <p className="details-message">This project does not exist</p>}
 
@@ -467,6 +480,7 @@ const Details = () => {
 
             {shots.length > 0 && (
               <section className={`details-gallery${galleryVisible ? ' is-visible' : ''}`} ref={setGalleryEl} style={{ gap: `${gap}px` }}>
+                {!ready && <DrawnLoading label="Loading images" />}
                 {rows.map((row, r) => (
                   <div key={r} className="details-row" style={{ gap: `${gap}px` }}>
                     {row.items.map((i) => (
@@ -493,6 +507,17 @@ const Details = () => {
                             preload="auto"
                             ref={startMuted}
                           />
+                        ) : isPng(shots[i]) ? (
+                          <>
+                            <img className="details-shot-bg" src={shots[i]} alt="" draggable="false" />
+                            <span className="details-shot-shade" />
+                            <img
+                              className="details-shot-img is-contain"
+                              src={shots[i]}
+                              alt={`${name} ${i + 1}`}
+                              draggable="false"
+                            />
+                          </>
                         ) : (
                           <img className="details-shot-img" src={shots[i]} alt={`${name} ${i + 1}`} draggable="false" />
                         )}
@@ -555,7 +580,7 @@ const Details = () => {
                 ) : (
                   <img
                     key={lightbox.index}
-                    className={`details-lb-img${direction > 0 ? ' from-right' : ''}${direction < 0 ? ' from-left' : ''}`}
+                    className={`details-lb-img${isPng(current) ? ' is-png' : ''}${direction > 0 ? ' from-right' : ''}${direction < 0 ? ' from-left' : ''}`}
                     src={current}
                     style={{ '--r': ratios[current] || 1.5 }}
                     alt={`${name} ${lightbox.index + 1}`}
