@@ -14,7 +14,7 @@
   --pattern-size: 240px;
   min-height: 100vh;
   background-color: #fff3da;
-  background-image: url('./assets/imgs/bg-pattern.png');
+  background-image: url('./assets/imgs/bg-pattern.webp');
   background-size: contain;
   background-repeat: repeat;
 }

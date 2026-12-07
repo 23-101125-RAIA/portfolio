@@ -6,9 +6,9 @@ import '../genarel.css';
 import Header from '../compoents/layout/Header';
 import Footer from '../compoents/layout/Footer';
 
-import lensImg from '../assets/imgs/lens.png';
-import flowerLeftImg from '../assets/imgs/flower-left.png';
-import flowerRightImg from '../assets/imgs/flower-right.png';
+import lensImg from '../assets/imgs/lens.webp';
+import flowerLeftImg from '../assets/imgs/flower-left.webp';
+import flowerRightImg from '../assets/imgs/flower-right.webp';
 
 const ZOOM_IN = 1.8;
 const ZOOM_OUT = 0.55;

@@ -2,7 +2,7 @@
 
 .bk {
     background-color: #FFF3DA;
-    background-image: url('../assets/imgs/bg-pattern.png');
+    background-image: url('../assets/imgs/bg-pattern.webp');
     background-size: cover;
     background-position: top center;
     background-repeat: no-repeat;
@@ -370,5 +370,50 @@
             opacity: 1;
             transform: translate3d(0, 0, 0);
         }
+    }
+}/* Entrance animation for the entry gate's background image (.bk bg-pattern.png).
+   The image is moved onto a ::before layer so only it animates;
+   the cream colour, logo and ticket keep their own timing. */
+.bk.entrygate {
+    background-image: none;
+    isolation: isolate;
+}
+
+.bk.entrygate::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: url('../assets/imgs/bg-pattern.webp');
+    background-size: cover;
+    background-position: top center;
+    background-repeat: no-repeat;
+    transform-origin: 50% 50%;
+    will-change: transform, opacity, filter;
+    animation: entrygate-bg-pop 1.7s cubic-bezier(0.16, 0.84, 0.28, 1) 0.2s both;
+}
+
+@keyframes entrygate-bg-pop {
+    0% {
+        opacity: 0;
+        transform: scale(1.16);
+        filter: blur(10px);
+    }
+    60% {
+        opacity: 1;
+        filter: blur(1px);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+        filter: blur(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bk.entrygate::before {
+        animation-duration: 0.01s;
+        animation-delay: 0s;
     }
 }

@@ -6,8 +6,8 @@ import '../genarel.css';
 import Header from '../compoents/layout/Header';
 import Footer from '../compoents/layout/Footer';
 import { supabase } from '../supabaseClient';
-import mirrorFrame from '../assets/imgs/mirror-frame.png';
-import mirrorArt from '../assets/imgs/mirror-art.jpg';
+import mirrorFrame from '../assets/imgs/mirror-frame.webp';
+import mirrorArt from '../assets/imgs/mirror-art.webp';
 
 const PAGE_SLUG = 'mirror-code-experiments';
 const WIDTH = 360;

@@ -55,7 +55,7 @@
     pointer-events: none;
     opacity: 0.16;
     mix-blend-mode: overlay;
-    background-image: url('../../assets/imgs/paper-texture.png');
+    background-image: url('../../assets/imgs/paper-texture.webp');
     background-size: 520px;
 }
 

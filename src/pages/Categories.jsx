@@ -7,11 +7,11 @@ import Header from '../compoents/layout/Header';
 import Footer from '../compoents/layout/Footer';
 
 import lanternVideo from '../assets/imgs/lantern.webm';
-import dividerImg from '../assets/imgs/divider.png';
-import cabinetImg from '../assets/imgs/cabinet.png';
-import keyImg from '../assets/imgs/key.png';
-import sunImg from '../assets/imgs/hanging-tag.png';
-import scriptImg from '../assets/imgs/writings.png';
+import dividerImg from '../assets/imgs/divider.webp';
+import cabinetImg from '../assets/imgs/cabinet.webp';
+import keyImg from '../assets/imgs/key.webp';
+import sunImg from '../assets/imgs/hanging-tag.webp';
+import scriptImg from '../assets/imgs/writings.webp';
 import ComingSoon from '../compoents/layout/ComingSoon';
 import VintageButton from '../compoents/common/VintageButton';
 import VintageButtonSecondary from '../compoents/common/VintageButtonSecondary';

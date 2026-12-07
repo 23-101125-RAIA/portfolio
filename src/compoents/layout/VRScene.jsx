@@ -28,8 +28,8 @@ import {
   tangentAt,
   wallGeometry,
 } from './vrPath';
-import wallImg from '../../assets/imgs/wall.png';
-import patternImg from '../../assets/imgs/bg-pattern.png';
+import wallImg from '../../assets/imgs/wall.webp';
+import patternImg from '../../assets/imgs/bg-pattern.webp';
 import chandelierVideo from '../../assets/imgs/Chandelier.webm';
 
 const FRAME_HEIGHT = 2.2;

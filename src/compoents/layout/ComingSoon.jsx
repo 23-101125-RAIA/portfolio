@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import './ComingSoon.css';
 
-import pocketWatchImg from '../../assets/imgs/pocket-watch.png';
+import pocketWatchImg from '../../assets/imgs/pocket-watch.webp';
 import VintageButton from '../common/VintageButton';
 
 const TITLE = 'Coming Soon';

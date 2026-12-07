@@ -10,9 +10,9 @@ import {
     TOP_TEXT
 } from '../compoents/layout/preloaderConfig';
 
-import leftDecoration from '../assets/imgs/left-decoration.png';
-import rightDecoration from '../assets/imgs/right-decoration.png';
-import preloaderCenter from '../assets/imgs/preloader-center.png';
+import leftDecoration from '../assets/imgs/left-decoration.webp';
+import rightDecoration from '../assets/imgs/right-decoration.webp';
+import preloaderCenter from '../assets/imgs/preloader-center.webp';
 import flipSound from '../assets/audio/luxury_vintage_typography_reveal.wav';
 
 import './Preloader.css';

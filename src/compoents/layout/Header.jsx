@@ -4,9 +4,9 @@ import { supabase } from '../../supabaseClient';
 import './Header.css';
 import '../../genarel.css';
 
-import soundOnIcon from '../../assets/imgs/sound-on.png';
-import soundOffIcon from '../../assets/imgs/sound-off.png';
-import ticketImg from '../../assets/imgs/ticketheader.png';
+import soundOnIcon from '../../assets/imgs/sound-on.webp';
+import soundOffIcon from '../../assets/imgs/sound-off.webp';
+import ticketImg from '../../assets/imgs/ticketheader.webp';
 import VintageButton from '../common/VintageButton';
 import { initMusic, toggleMusic, useMusicOn } from '../common/bgMusic';
 

@@ -111,7 +111,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background-image: url('../assets/imgs/paper-texture.png');
+  background-image: url('../assets/imgs/paper-texture.webp');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;

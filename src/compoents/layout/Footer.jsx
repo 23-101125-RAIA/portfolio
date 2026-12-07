@@ -4,11 +4,11 @@ import { supabase } from '../../supabaseClient';
 import './Footer.css';
 import '../../genarel.css';
 
-import flowersBg from '../../assets/imgs/footer-flowers.png';
-import textureBg from '../../assets/imgs/paper-texture.png';
-import icon1 from '../../assets/imgs/icon1.png';
-import icon2 from '../../assets/imgs/icon2.png';
-import icon3 from '../../assets/imgs/icon3.png';
+import flowersBg from '../../assets/imgs/footer-flowers.webp';
+import textureBg from '../../assets/imgs/paper-texture.webp';
+import icon1 from '../../assets/imgs/icon1.webp';
+import icon2 from '../../assets/imgs/icon2.webp';
+import icon3 from '../../assets/imgs/icon3.webp';
 
 const Footer = () => {
   const [settings, setSettings] = useState(null);

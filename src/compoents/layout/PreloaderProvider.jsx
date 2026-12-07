@@ -2,9 +2,9 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { useNavigate } from 'react-router-dom';
 import Preloader from '../../pages/Preloader';
 import { resolvePageName } from './preloaderConfig';
-import leftDecoration from '../../assets/imgs/left-decoration.png';
-import rightDecoration from '../../assets/imgs/right-decoration.png';
-import preloaderCenter from '../../assets/imgs/preloader-center.png';
+import leftDecoration from '../../assets/imgs/left-decoration.webp';
+import rightDecoration from '../../assets/imgs/right-decoration.webp';
+import preloaderCenter from '../../assets/imgs/preloader-center.webp';
 
 const PreloaderContext = createContext({ go: () => {} });
 

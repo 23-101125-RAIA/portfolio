@@ -4,12 +4,13 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import './Details.css';
 import '../genarel.css';
 import { supabase } from '../supabaseClient';
+import { sbImg } from '../utils/supabaseImage';
 
 import Header from '../compoents/layout/Header';
 import Footer from '../compoents/layout/Footer';
 
-import clipImg from '../assets/imgs/clip.png';
-import sealImg from '../assets/imgs/wax-seal.png';
+import clipImg from '../assets/imgs/clip.webp';
+import sealImg from '../assets/imgs/wax-seal.webp';
 import VintageButtonSecondary from '../compoents/common/VintageButtonSecondary';
 import VintageButton from '../compoents/common/VintageButton';
 
@@ -81,7 +82,7 @@ const startWithSound = (el) => {
 const resolveImage = (value) => {
   if (!value) return null;
   if (/^(https?:|data:|blob:|\/)/.test(value)) return value;
-  return supabase.storage.from(IMAGE_BUCKET).getPublicUrl(value).data.publicUrl;
+  return sbImg(supabase.storage.from(IMAGE_BUCKET).getPublicUrl(value).data.publicUrl, 1600);
 };
 
 const stripNumber = (title) => (title || '').replace(/^\s*\d+\s*\/\s*/, '');

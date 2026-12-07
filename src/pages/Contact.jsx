@@ -6,10 +6,10 @@ import { supabase } from '../supabaseClient';
 import Header from '../compoents/layout/Header';
 import Footer from '../compoents/layout/Footer';
 
-import contactPaper from '../assets/imgs/contact-paper.png';
-import contactSeal from '../assets/imgs/contact-seal.png';
-import contactHandLeft from '../assets/imgs/contact-hand-left.png';
-import contactHandRight from '../assets/imgs/contact-hand-right.png';
+import contactPaper from '../assets/imgs/contact-paper.webp';
+import contactSeal from '../assets/imgs/contact-seal.webp';
+import contactHandLeft from '../assets/imgs/contact-hand-left.webp';
+import contactHandRight from '../assets/imgs/contact-hand-right.webp';
 
 const TABLE = 'contact_messages';
 const SUBJECT = 'New message from portfolio contact form';

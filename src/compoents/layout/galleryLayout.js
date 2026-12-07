@@ -1,13 +1,13 @@
-import starImg from '../../assets/imgs/star.png';
-import birdsImg from '../../assets/imgs/birds.png';
-import flowerYellowImg from '../../assets/imgs/flower-yellow.png';
-import hummingbirdImg from '../../assets/imgs/hummingbird.png';
-import featherImg from '../../assets/imgs/sfeather.png';
-import flowerGreenImg from '../../assets/imgs/flower-green.png';
-import butterflyImg from '../../assets/imgs/butterfly.png';
-import frameSquareImg from '../../assets/imgs/frame-square.png';
-import frameOvalImg from '../../assets/imgs/frame-oval.png';
-import frameCircleImg from '../../assets/imgs/frame-circle.png';
+import starImg from '../../assets/imgs/star.webp';
+import birdsImg from '../../assets/imgs/birds.webp';
+import flowerYellowImg from '../../assets/imgs/flower-yellow.webp';
+import hummingbirdImg from '../../assets/imgs/hummingbird.webp';
+import featherImg from '../../assets/imgs/sfeather.webp';
+import flowerGreenImg from '../../assets/imgs/flower-green.webp';
+import butterflyImg from '../../assets/imgs/butterfly.webp';
+import frameSquareImg from '../../assets/imgs/frame-square.webp';
+import frameOvalImg from '../../assets/imgs/frame-oval.webp';
+import frameCircleImg from '../../assets/imgs/frame-circle.webp';
 
 const FRAME_BY_SHAPE = {
   square: frameSquareImg,

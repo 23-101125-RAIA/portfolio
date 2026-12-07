@@ -3,14 +3,15 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import './Projects.css';
 import '../genarel.css';
 import { supabase } from '../supabaseClient';
+import { sbImg } from '../utils/supabaseImage';
 
 import Header from '../compoents/layout/Header';
 import Footer from '../compoents/layout/Footer';
 
-import paperImg from '../assets/imgs/paper-projects.png';
-import mailboxImg from '../assets/imgs/mailbox.png';
-import pageOneImg from '../assets/imgs/coin-1.png';
-import pageTwoImg from '../assets/imgs/coin-2.png';
+import paperImg from '../assets/imgs/paper-projects.webp';
+import mailboxImg from '../assets/imgs/mailbox.webp';
+import pageOneImg from '../assets/imgs/coin-1.webp';
+import pageTwoImg from '../assets/imgs/coin-2.webp';
 
 const PAGE_SIZE = 3;
 const MAILBOX_WIDTH = 1293;
@@ -22,7 +23,7 @@ const MAX_PROJECTS = PAGE_SIZE * PAGE_IMAGES.length;
 const resolveImage = (value) => {
   if (!value) return null;
   if (/^(https?:|data:|blob:|\/)/.test(value)) return value;
-  return supabase.storage.from(IMAGE_BUCKET).getPublicUrl(value).data.publicUrl;
+  return sbImg(supabase.storage.from(IMAGE_BUCKET).getPublicUrl(value).data.publicUrl, 1000);
 };
 
 const fetchProjects = async (slug) => {

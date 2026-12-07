@@ -2,12 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import './Exhibition.css';
 import '../genarel.css';
 import { supabase } from '../supabaseClient';
+import { sbImg } from '../utils/supabaseImage';
 
 import Header from '../compoents/layout/Header';
 import Footer from '../compoents/layout/Footer';
 
-import featherImg from '../assets/imgs/feather.png';
-import dividerImg from '../assets/imgs/divider.png';
+import featherImg from '../assets/imgs/feather.webp';
+import dividerImg from '../assets/imgs/divider.webp';
 
 const useReveal = (threshold = 0.2) => {
   const ref = useRef(null);
@@ -100,7 +101,7 @@ const ExhibitionBlock = ({ item, reversed }) => {
       </div>
 
       <DraggableFrame
-        src={item.image_url}
+        src={sbImg(item.image_url, 1200)}
         alt={item.title}
         side={frameSide}
         visible={visible}

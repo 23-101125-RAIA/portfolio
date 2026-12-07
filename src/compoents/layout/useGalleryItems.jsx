@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../supabaseClient';
+import { sbImg } from '../../utils/supabaseImage';
 
 const useGalleryItems = () => {
   const [items, setItems] = useState([]);
@@ -21,7 +22,7 @@ const useGalleryItems = () => {
         console.error('Gallery fetch failed:', queryError.message);
         setError(queryError);
       } else {
-        setItems(data ?? []);
+        setItems((data ?? []).map((it) => ({ ...it, image_url: sbImg(it.image_url, 1200) })));
       }
       setLoading(false);
     };

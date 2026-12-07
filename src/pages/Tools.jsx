@@ -2,8 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './Tools.css';
 import '../genarel.css';
 import { supabase } from '../supabaseClient';
-import wire from '../assets/imgs/wire.png';
-import holder from '../assets/imgs/holder.png';
+import { sbImg } from '../utils/supabaseImage';
+import wire from '../assets/imgs/wire.webp';
+import holder from '../assets/imgs/holder.webp';
 
 import Header from '../compoents/layout/Header';
 import Footer from '../compoents/layout/Footer';
@@ -242,7 +243,9 @@ const Tools = () => {
                       <div className="tool-icon">
                         <img
                           className="tool-image"
-                          src={tool.icon_url}
+                          src={sbImg(tool.icon_url, 300)}
+                          loading="lazy"
+                          decoding="async"
                           alt={tool.tool_name}
                           draggable={false}
                         />
