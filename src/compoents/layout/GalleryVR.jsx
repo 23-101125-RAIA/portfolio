@@ -18,6 +18,8 @@ const GalleryVR = ({ items, onExit }) => {
         hitTest: false,
         depthSensing: false,
         layers: false,
+        foveation: 1,
+        frameBufferScaling: 0.9,
         controller: { teleportPointer: false },
         hand: { teleportPointer: false },
       }),
@@ -64,7 +66,7 @@ const GalleryVR = ({ items, onExit }) => {
 
   return (
     <div className="gallery-vr" role="dialog" aria-label="VR gallery">
-      <Canvas camera={{ position: [0, 1.6, 0], fov: 70, near: 0.05, far: 80 }}>
+      <Canvas dpr={[1, 1.5]} camera={{ position: [0, 1.6, 0], fov: 70, near: 0.05, far: 80 }}>
         <XR store={store}>
           <VRScene items={items} onExit={exit} />
         </XR>

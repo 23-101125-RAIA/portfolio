@@ -14,6 +14,8 @@ import {
 import useFramedTexture from './useFramedTexture';
 import { getFrame } from './galleryLayout';
 import VRText from './VRText';
+import ProjectPopup from './VRProjectPopup';
+import EndPiece from './VREndPiece';
 import {
   HALF_WIDTH,
   HALL_HEIGHT,
@@ -28,22 +30,25 @@ import {
   tangentAt,
   wallGeometry,
 } from './vrPath';
-import wallImg from '../../assets/imgs/wall.webp';
-import patternImg from '../../assets/imgs/bg-pattern.webp';
+import wallImg from '../../assets/imgs/wall.png';
+import patternImg from '../../assets/imgs/bg-pattern.png';
 import chandelierVideo from '../../assets/imgs/Chandelier.webm';
 
-const FRAME_HEIGHT = 2.2;
-const FRAME_MAX_WIDTH = 2.6;
-const TEXT_GAP = 0.25;
-const TEXT_WIDTH = 2.4;
+const FRAME_HEIGHT = 2;
+const FRAME_MAX_WIDTH = 2;
+const TEXT_GAP = 0.35;
+const TEXT_WIDTH = 2.0;
 const WALL_INSET = 0.06;
 const PILASTER_INSET = 0.1;
 
-const SPACING_T = 6;
-const FIRST_T = 8;
-const START_T = 2;
-const MIN_T = 0.8;
-const END_MARGIN = 8;
+const BAY_BEFORE = FRAME_MAX_WIDTH / 2 + 0.9;
+const BAY_AFTER = FRAME_MAX_WIDTH / 2 + TEXT_GAP + TEXT_WIDTH + 0.9;
+const SPACING_T = BAY_BEFORE + BAY_AFTER;
+const FIRST_T = 4.2;
+const START_T = 0.8;
+const MIN_T = 0.3;
+const END_MARGIN = 0.6;
+const PHYSICAL_GAIN = 5;
 const EYE_HEIGHT = 1.6;
 
 const MOVE_SPEED = 2.2;
@@ -56,19 +61,25 @@ const TEXT_DESC_Y = 2.5;
 
 const TITLE_SIZE = 0.27;
 const TITLE_LINE_HEIGHT = 1.1;
-const TITLE_CHARS_PER_LINE = 16;
+const TITLE_CHARS_PER_LINE = 13;
 
 const WALL_TILE_HEIGHT = WAINSCOT_HEIGHT;
 const PATTERN_TILE_HEIGHT = 1.4;
 
-const CHANDELIER_GAP = 12;
+const CHANDELIER_GAP = 12.3;
 const PANEL_SIZE = 1.87;
 const CHANDELIER_HEIGHT = 1.5;
 
-const DUST_COUNT = 160;
+const DUST_COUNT = 60;
+const LOOKAHEAD = 15;
+const POPUP_OUT = 2;
+const POPUP_HEIGHT = 2;
+const TEXT_HIT_BOTTOM = 1.55;
+
+const itemSide = (index) => (index % 2 === 0 ? 1 : -1);
+const itemT = (index) => FIRST_T + Math.floor(index / 2) * SPACING_T;
 const RUNNER_WIDTH = 2;
 
-const TITLE_FONT = '"Aestera - Personal use", serif';
 const BODY_FONT = '"Philosopher", serif';
 
 const COLORS = {
@@ -413,8 +424,6 @@ const Hall = ({ length }) => {
       trimLeft: flatGeometry(length, half, half - 0.05, 0.006),
       trimRight: flatGeometry(length, -(half - 0.05), -half, 0.006),
       ceiling: flatGeometry(length, HALF_WIDTH, -HALF_WIDTH, HALL_HEIGHT),
-      coveLeft: wallGeometry(length, edge, HALL_HEIGHT - 0.52, HALL_HEIGHT - 0.22, 1, 1),
-      coveRight: wallGeometry(length, -edge, HALL_HEIGHT - 0.52, HALL_HEIGHT - 0.22, 1, 1),
       railLeft: wallGeometry(length, edge, WAINSCOT_HEIGHT - 0.03, WAINSCOT_HEIGHT + 0.03, 1, 1),
       railRight: wallGeometry(length, -edge, WAINSCOT_HEIGHT - 0.03, WAINSCOT_HEIGHT + 0.03, 1, 1),
       crownLeft: wallGeometry(length, edge, HALL_HEIGHT - 0.22, HALL_HEIGHT, 1, 1),
@@ -433,8 +442,6 @@ const Hall = ({ length }) => {
       <Surface geometry={g.trimRight} color={COLORS.gold} layer={2} />
 
       <PlasterCeiling geometry={g.ceiling} />
-      <Surface geometry={g.coveLeft} color={COLORS.plaster} layer={3} />
-      <Surface geometry={g.coveRight} color={COLORS.plaster} layer={3} />
       <Surface geometry={g.railLeft} color={COLORS.gold} layer={3} />
       <Surface geometry={g.railRight} color={COLORS.gold} layer={3} />
       <Surface geometry={g.crownLeft} color={COLORS.gold} layer={3} />
@@ -467,30 +474,6 @@ const Hall = ({ length }) => {
         <CapWall position={[start.x, 0, start.z]} rotation={[0, headingAt(0) + Math.PI, 0]} />
         <CapWall position={[end.x, 0, end.z]} rotation={[0, headingAt(length), 0]} />
       </Suspense>
-
-      <group position={[end.x, 0, end.z]} rotation={[0, headingAt(length), 0]}>
-        <VRText
-          text="That’s the whole gallery"
-          font={TITLE_FONT}
-          size={0.55}
-          color={COLORS.green}
-          maxWidth={5.2}
-          lineHeight={1.1}
-          align="center"
-          anchorY="bottom"
-          position={[0, 2.5, 0.03]}
-        />
-        <VRText
-          text="Press Close to return"
-          font={BODY_FONT}
-          size={0.16}
-          color={COLORS.gray}
-          maxWidth={4}
-          align="center"
-          anchorY="top"
-          position={[0, 2.38, 0.03]}
-        />
-      </group>
     </>
   );
 };
@@ -503,17 +486,17 @@ const Pilaster = ({ t, side }) => {
   return (
     <group position={[p.x, 0, p.z]} rotation={[0, headingAt(t) + (side * Math.PI) / 2, 0]}>
       <mesh position={[0, height / 2, 0]}>
-        <boxGeometry args={[0.4, height, 0.2]} />
+        <boxGeometry args={[0.32, height, 0.2]} />
         {PILASTER_FACES.map((color, i) => (
           <meshBasicMaterial key={i} attach={`material-${i}`} color={color} />
         ))}
       </mesh>
       <mesh position={[0, 0.07, 0.02]}>
-        <boxGeometry args={[0.52, 0.14, 0.26]} />
+        <boxGeometry args={[0.44, 0.14, 0.26]} />
         <meshBasicMaterial color={COLORS.gold} />
       </mesh>
       <mesh position={[0, height - 0.07, 0.02]}>
-        <boxGeometry args={[0.52, 0.14, 0.26]} />
+        <boxGeometry args={[0.44, 0.14, 0.26]} />
         <meshBasicMaterial color={COLORS.gold} />
       </mesh>
     </group>
@@ -688,11 +671,12 @@ const VRFrame = ({ layers, width, height, y }) => (
   </>
 );
 
-const VRItem = ({ item, index, glow }) => {
-  const layers = useFramedTexture(getFrame(index), item.image_url);
-  const side = index % 2 === 0 ? 1 : -1;
+const VRItem = ({ item, index, glow, isLast, loadPhoto, onSelect }) => {
+  const layers = useFramedTexture(getFrame(index), loadPhoto ? item.image_url : null);
+  const [hover, setHover] = useState(false);
+  const side = itemSide(index);
   const lateral = side * (HALF_WIDTH - WALL_INSET);
-  const t = FIRST_T + index * SPACING_T;
+  const t = itemT(index);
   const { no, name } = splitTitle(item.title);
   const subtitle = [no, item.subtitle].filter(Boolean).join('  ·  ');
 
@@ -701,14 +685,38 @@ const VRItem = ({ item, index, glow }) => {
   const titleTop = TEXT_TITLE_Y + titleLines * TITLE_SIZE * TITLE_LINE_HEIGHT;
   const frameY = titleTop - height / 2;
 
+  useEffect(
+    () => () => {
+      document.body.style.cursor = '';
+    },
+    []
+  );
+
+  const hitProps = {
+    onClick: (event) => {
+      if (event.delta > 8) return;
+      event.stopPropagation();
+      onSelect(index);
+    },
+    onPointerOver: (event) => {
+      event.stopPropagation();
+      setHover(true);
+      document.body.style.cursor = 'pointer';
+    },
+    onPointerOut: () => {
+      setHover(false);
+      document.body.style.cursor = '';
+    },
+  };
+
   const place = useMemo(() => {
     const frameSpot = offsetPoint(t, lateral);
     const reach = width / 2 + TEXT_GAP + (side > 0 ? 0 : TEXT_WIDTH);
     const textStart = paramAtArc(t, lateral, reach);
     const textMid = paramAtArc(t, lateral, reach + (side > 0 ? TEXT_WIDTH / 2 : -TEXT_WIDTH / 2));
     const textSpot = offsetPoint(textStart, lateral);
-    const before = paramAtArc(t, lateral, -(FRAME_MAX_WIDTH / 2 + 0.5));
-    const after = paramAtArc(t, lateral, FRAME_MAX_WIDTH / 2 + TEXT_GAP + TEXT_WIDTH + 0.45);
+    const before = paramAtArc(t, lateral, -BAY_BEFORE);
+    const after = paramAtArc(t, lateral, BAY_AFTER);
     return {
       frame: { position: [frameSpot.x, 0, frameSpot.z], rotation: [0, headingAt(t) + (side * Math.PI) / 2, 0] },
       text: { position: [textSpot.x, 0, textSpot.z], rotation: [0, headingAt(textMid) + (side * Math.PI) / 2, 0] },
@@ -720,7 +728,7 @@ const VRItem = ({ item, index, glow }) => {
   return (
     <>
       <Pilaster t={place.before} side={side} />
-      <Pilaster t={place.after} side={side} />
+      {isLast && <Pilaster t={place.after} side={side} />}
 
       <group position={place.frame.position} rotation={place.frame.rotation}>
         <mesh position={[0, frameY, -0.02]}>
@@ -729,7 +737,7 @@ const VRItem = ({ item, index, glow }) => {
             map={glow}
             color={COLORS.glow}
             transparent
-            opacity={0.6}
+            opacity={hover ? 0.95 : 0.6}
             blending={AdditiveBlending}
             depthWrite={false}
             toneMapped={false}
@@ -737,6 +745,11 @@ const VRItem = ({ item, index, glow }) => {
         </mesh>
 
         <VRFrame layers={layers} width={width} height={height} y={frameY} />
+
+        <mesh position={[0, frameY, 0.03]} {...hitProps}>
+          <planeGeometry args={[width, height]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
 
         <mesh position={[0, frameY + height / 2 + 0.12, 0.05]}>
           <boxGeometry args={[Math.min(1.2, width * 0.6), 0.05, 0.1]} />
@@ -758,6 +771,14 @@ const VRItem = ({ item, index, glow }) => {
       </group>
 
       <group position={place.text.position} rotation={place.text.rotation}>
+        <mesh
+          position={[TEXT_WIDTH / 2, (titleTop + TEXT_HIT_BOTTOM) / 2, 0.03]}
+          {...hitProps}
+        >
+          <planeGeometry args={[TEXT_WIDTH + 0.2, titleTop - TEXT_HIT_BOTTOM]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+
         {name && (
           <VRText
             text={name}
@@ -872,55 +893,139 @@ const DesktopRig = ({ minT, maxT }) => {
   return null;
 };
 
+const headWorld = (origin, a) => {
+  const cos = Math.cos(origin.rotation.y);
+  const sin = Math.sin(origin.rotation.y);
+  return {
+    x: origin.position.x + a.x * cos + a.z * sin,
+    z: origin.position.z - a.x * sin + a.z * cos,
+  };
+};
+
+const facingOf = (q) => {
+  const fx = -2 * (q.w * q.y + q.x * q.z);
+  const fz = -1 + 2 * (q.x * q.x + q.y * q.y);
+  return Math.atan2(-fx, -fz);
+};
+
+const alignRig = (origin, a, q, point, heading) => {
+  const rotation = heading - facingOf(q);
+  const cos = Math.cos(rotation);
+  const sin = Math.sin(rotation);
+  origin.rotation.y = rotation;
+  origin.position.set(
+    point.x - (a.x * cos + a.z * sin),
+    EYE_HEIGHT - a.y,
+    point.z - (-a.x * sin + a.z * cos)
+  );
+};
+
 const XRRig = ({ originRef, maxT }) => {
   const session = useXR((state) => state.session);
-  const gl = useThree((state) => state.gl);
-  const camera = useThree((state) => state.camera);
   const left = useXRInputSourceState('controller', 'left');
   const right = useXRInputSourceState('controller', 'right');
-  const head = useMemo(() => new Vector3(), []);
-  const forward = useMemo(() => new Vector3(), []);
+  const baseSpace = useRef(null);
+  const previous = useRef(null);
   const along = useRef(START_T);
-  const turnLocked = useRef(false);
   const settled = useRef(0);
   const calibrated = useRef(false);
+  const recenterPending = useRef(false);
+  const pressedBefore = useRef(false);
+  const turnLocked = useRef(false);
 
   useEffect(() => {
+    baseSpace.current = null;
+    previous.current = null;
     settled.current = 0;
     calibrated.current = false;
+    if (!session) return undefined;
+
+    let alive = true;
+    let space = null;
+    const onReset = () => {
+      recenterPending.current = true;
+    };
+
+    session
+      .requestReferenceSpace('local')
+      .then((result) => {
+        if (!alive) return;
+        space = result;
+        space.addEventListener('reset', onReset);
+        baseSpace.current = space;
+      })
+      .catch(() => {});
+
+    return () => {
+      alive = false;
+      if (space) space.removeEventListener('reset', onReset);
+    };
   }, [session]);
 
-  useFrame((_, delta) => {
+  useFrame((_, delta, frame) => {
     const origin = originRef.current;
-    if (!session || !origin) return;
+    const space = baseSpace.current;
+    if (!session || !origin || !frame || !space) return;
 
-    const cam = gl.xr.isPresenting ? gl.xr.getCamera() : camera;
+    const pose = frame.getViewerPose(space);
+    if (!pose) return;
+    const a = pose.transform.position;
+    const q = pose.transform.orientation;
 
     if (!calibrated.current) {
       settled.current += 1;
-      if (settled.current < 30) return;
-      cam.getWorldPosition(head);
-      origin.position.y += EYE_HEIGHT - head.y;
+      if (settled.current < 10) return;
+      alignRig(origin, a, q, pathPoint(START_T), headingAt(START_T));
+      previous.current = { x: a.x, z: a.z };
+      along.current = START_T;
       calibrated.current = true;
+      return;
     }
 
     const moveStick = left && left.gamepad ? left.gamepad['xr-standard-thumbstick'] : null;
     const turnStick = right && right.gamepad ? right.gamepad['xr-standard-thumbstick'] : null;
+
+    const pressed = Boolean(turnStick && turnStick.state === 'pressed');
+    if (pressed && !pressedBefore.current) recenterPending.current = true;
+    pressedBefore.current = pressed;
+
+    if (recenterPending.current) {
+      recenterPending.current = false;
+      const h = headWorld(origin, a);
+      const t = Math.min(maxT, Math.max(MIN_T, nearestParam(h.x, h.z, along.current, maxT)));
+      alignRig(origin, a, q, pathPoint(t), headingAt(t));
+      along.current = t;
+      previous.current = { x: a.x, z: a.z };
+      return;
+    }
+
+    if (previous.current) {
+      const dx = a.x - previous.current.x;
+      const dz = a.z - previous.current.z;
+      const cos = Math.cos(origin.rotation.y);
+      const sin = Math.sin(origin.rotation.y);
+      const wx = dx * cos + dz * sin;
+      const wz = -dx * sin + dz * cos;
+      if (Math.hypot(wx, wz) < 0.5) {
+        const tangent = tangentAt(along.current);
+        const forwardMove = wx * tangent.x + wz * tangent.z;
+        origin.position.x += (PHYSICAL_GAIN - 1) * forwardMove * tangent.x;
+        origin.position.z += (PHYSICAL_GAIN - 1) * forwardMove * tangent.z;
+      }
+    }
+    previous.current = { x: a.x, z: a.z };
 
     if (turnStick) {
       const x = turnStick.xAxis || 0;
       if (Math.abs(x) < 0.3) turnLocked.current = false;
       if (Math.abs(x) > 0.7 && !turnLocked.current) {
         turnLocked.current = true;
-        cam.getWorldPosition(head);
-        const dx = head.x - origin.position.x;
-        const dz = head.z - origin.position.z;
-        const angle = x > 0 ? -SNAP_ANGLE : SNAP_ANGLE;
-        const cos = Math.cos(angle);
-        const sin = Math.sin(angle);
-        origin.rotation.y += angle;
-        origin.position.x += dx - (dx * cos + dz * sin);
-        origin.position.z += dz - (-dx * sin + dz * cos);
+        const h = headWorld(origin, a);
+        origin.rotation.y += x > 0 ? -SNAP_ANGLE : SNAP_ANGLE;
+        const cos = Math.cos(origin.rotation.y);
+        const sin = Math.sin(origin.rotation.y);
+        origin.position.x = h.x - (a.x * cos + a.z * sin);
+        origin.position.z = h.z - (-a.x * sin + a.z * cos);
       }
     }
 
@@ -928,20 +1033,20 @@ const XRRig = ({ originRef, maxT }) => {
       const x = moveStick.xAxis || 0;
       const y = moveStick.yAxis || 0;
       if (Math.abs(x) > 0.15 || Math.abs(y) > 0.15) {
-        cam.getWorldDirection(forward);
-        forward.y = 0;
-        forward.normalize();
+        const heading = facingOf(q) + origin.rotation.y;
+        const forwardX = -Math.sin(heading);
+        const forwardZ = -Math.cos(heading);
         const step = MOVE_SPEED * delta;
-        origin.position.x += (forward.x * -y - forward.z * x) * step;
-        origin.position.z += (forward.z * -y + forward.x * x) * step;
+        origin.position.x += (forwardX * -y + -forwardZ * x) * step;
+        origin.position.z += (forwardZ * -y + forwardX * x) * step;
       }
     }
 
-    cam.getWorldPosition(head);
-    const t = nearestParam(head.x, head.z, along.current, maxT);
+    const h = headWorld(origin, a);
+    const t = nearestParam(h.x, h.z, along.current, maxT);
     along.current = t;
     const tangent = tangentAt(t);
-    const lateral = lateralOffset(head.x, head.z, t);
+    const lateral = lateralOffset(h.x, h.z, t);
     const limit = HALF_WIDTH - WALL_CLEARANCE;
 
     if (Math.abs(lateral) > limit) {
@@ -965,6 +1070,22 @@ const VRScene = ({ items }) => {
   const originRef = useRef();
   const session = useXR((state) => state.session);
   const glow = useGlowTexture();
+  const [active, setActive] = useState(null);
+  const [reach, setReach] = useState(START_T + LOOKAHEAD);
+  const reachRef = useRef(START_T + LOOKAHEAD);
+  const gl = useThree((state) => state.gl);
+  const camera = useThree((state) => state.camera);
+  const probe = useMemo(() => new Vector3(), []);
+
+  useFrame(() => {
+    const cam = gl.xr.isPresenting ? gl.xr.getCamera() : camera;
+    cam.getWorldPosition(probe);
+    const ahead = Math.ceil((-probe.z + LOOKAHEAD) / 3) * 3;
+    if (ahead > reachRef.current) {
+      reachRef.current = ahead;
+      setReach(ahead);
+    }
+  });
 
   useLayoutEffect(() => {
     const root = document.getElementById('root');
@@ -989,13 +1110,23 @@ const VRScene = ({ items }) => {
     }
   }, [session]);
 
-  const endT = FIRST_T + Math.max(0, items.length - 1) * SPACING_T + END_MARGIN;
+  const pairs = Math.max(1, Math.ceil(items.length / 2));
+  const endT = FIRST_T + (pairs - 1) * SPACING_T + BAY_AFTER + END_MARGIN;
+
+  const endPoint = pathPoint(endT - 0.04);
+
+  const popup = useMemo(() => {
+    if (active === null || !items[active]) return null;
+    const side = itemSide(active);
+    const spot = offsetPoint(itemT(active) + 1.1, side * (HALF_WIDTH - POPUP_OUT));
+    return { item: items[active], position: [spot.x, POPUP_HEIGHT, spot.z] };
+  }, [active, items]);
 
   const chandeliers = useMemo(
     () =>
       Array.from(
         { length: Math.max(1, Math.floor((endT - FIRST_T) / CHANDELIER_GAP) + 1) },
-        (_, k) => FIRST_T + 2 + k * CHANDELIER_GAP
+        (_, k) => FIRST_T + 1 + k * CHANDELIER_GAP
       ).filter((t) => t < endT - 2),
     [endT]
   );
@@ -1012,13 +1143,24 @@ const VRScene = ({ items }) => {
       <XRRig originRef={originRef} maxT={endT} />
 
       <Hall length={endT} />
+      <EndPiece position={[endPoint.x, 0, endPoint.z]} rotation={[0, headingAt(endT), 0]} />
       <CeilingRoses ts={chandeliers} />
       <Chandeliers ts={chandeliers} />
       <Dust endT={endT} glow={glow} />
 
       {items.map((item, index) => (
-        <VRItem key={item.gallery_id} item={item} index={index} glow={glow} />
+        <VRItem
+          key={item.gallery_id}
+          item={item}
+          index={index}
+          glow={glow}
+          isLast={Math.floor(index / 2) === pairs - 1}
+          loadPhoto={itemT(index) <= reach}
+          onSelect={(picked) => setActive((current) => (current === picked ? null : picked))}
+        />
       ))}
+
+      {popup && <ProjectPopup key={popup.item.gallery_id} item={popup.item} position={popup.position} onClose={() => setActive(null)} />}
     </>
   );
 };

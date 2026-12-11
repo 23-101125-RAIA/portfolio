@@ -108,8 +108,9 @@ const Director = ({ rig, onProgress }) => {
         ly = lerp(ly, 2.8, move);
         lz = lerp(lz, -10, move);
 
-        const f = smooth(clamp(rig.fly));
-        const fl = f;
+        // linear start: the camera begins moving on the very first frame (the tween in HotelIntro provides the easing)
+        const f = clamp(rig.fly);
+        const fl = smooth(clamp(rig.fly));
         const fx = px * (1 - move) * f - Math.sin(f * Math.PI) * 9;
         const fy = lerp(130, py, f);
         const fz = lerp(105 + bump, pz, f);
@@ -182,13 +183,13 @@ const Stars = () => {
 const Moon = ({ tex }) => (
     <group position={[-52, 88, -130]}>
         <mesh rotation={[0.12, -Math.PI / 2, 0.1]}>
-            <sphereGeometry args={[15, 64, 48]} />
+            <sphereGeometry args={[11, 64, 48]} />
             <meshBasicMaterial map={tex.moon} color="#efe9d2" toneMapped={false} fog={false} />
         </mesh>
-        <sprite scale={[70, 70, 1]}>
+        <sprite scale={[52, 52, 1]}>
             <spriteMaterial map={tex.glow} color="#d9d6bd" transparent opacity={0.22} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
         </sprite>
-        <sprite scale={[148, 148, 1]}>
+        <sprite scale={[110, 110, 1]}>
             <spriteMaterial map={tex.glow} color="#bfc7b0" transparent opacity={0.1} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
         </sprite>
     </group>
@@ -288,6 +289,10 @@ const City = ({ tex }) => {
             const fh = s < 0 ? 9.5 : 10.4;
             list.push({ key: `f${s}`, pos: [s * 12, fh / 2, -6], size: [10, fh, 12], tone: s < 0 ? 1 : 0, face: -1, cornice: true, seed: seed++ });
         });
+        for (let x = -72; x <= 72; x += 12) {
+            const h = 18 + r() * 18;
+            list.push({ key: `b${x}`, pos: [x, h / 2, -30 - r() * 8], size: [11, h, 10], tone: Math.floor(r() * 4), face: -1, seed: 0 });
+        }
         return list;
     }, []);
 
@@ -328,82 +333,6 @@ const City = ({ tex }) => {
                 </group>
             ))}
             <StreetDetails blocks={blocks} tex={tex} />
-        </group>
-    );
-};
-
-const SILHOUETTE = '#030a07';
-
-const Egypt = () => {
-    const sphinx = useMemo(() => {
-        const sh = new THREE.Shape();
-        const pts = [
-            [0, 0], [0, 2.6], [1.4, 4.0], [4, 4.5], [8.5, 4.5], [10.4, 5.0], [10.8, 6.6], [11.4, 8.2],
-            [12.4, 9.0], [14.0, 9.0], [14.9, 8.2], [15.0, 6.8], [14.7, 5.6], [15.3, 4.6], [15.0, 3.4],
-            [19.5, 2.4], [19.5, 0]
-        ];
-        sh.moveTo(pts[0][0], pts[0][1]);
-        pts.slice(1).forEach(([x, y]) => sh.lineTo(x, y));
-        sh.closePath();
-        return new THREE.ExtrudeGeometry(sh, { depth: 5, bevelEnabled: false });
-    }, []);
-    const tower = useMemo(() => {
-        const prof = [
-            [3.4, 0], [3.0, 4], [2.4, 12], [1.8, 22], [1.4, 34], [1.3, 42], [1.6, 44.5], [3.2, 46],
-            [3.4, 49], [2.4, 51], [1.7, 53], [1.2, 54], [0.35, 55], [0.15, 66]
-        ].map(([r, y]) => new THREE.Vector2(r, y));
-        return new THREE.LatheGeometry(prof, 14);
-    }, []);
-    const dunes = useMemo(() => {
-        const sh = new THREE.Shape();
-        sh.moveTo(-320, 0);
-        for (let x = -320; x <= 320; x += 6) {
-            const y = 1.6 + Math.sin(x * 0.03) * 1.0 + Math.sin(x * 0.085 + 1.3) * 0.5;
-            sh.lineTo(x, y);
-        }
-        sh.lineTo(320, 0);
-        sh.closePath();
-        return new THREE.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false });
-    }, []);
-    useEffect(
-        () => () => {
-            sphinx.dispose();
-            tower.dispose();
-            dunes.dispose();
-        },
-        [sphinx, tower, dunes]
-    );
-    const pyramids = [
-        { x: -22, z: -200, side: 78, h: 50 },
-        { x: 52, z: -186, side: 68, h: 44 },
-        { x: -72, z: -178, side: 36, h: 23 },
-        { x: 98, z: -178, side: 16, h: 10 },
-        { x: 117, z: -178, side: 14, h: 9 },
-        { x: -92, z: -178, side: 14, h: 9 },
-        { x: -190, z: -215, side: 70, h: 45 },
-        { x: 200, z: -220, side: 70, h: 45 }
-    ];
-    return (
-        <group>
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, -210]}>
-                <planeGeometry args={[800, 120]} />
-                <meshBasicMaterial color="#08150f" fog={false} />
-            </mesh>
-            {pyramids.map((p) => (
-                <mesh key={p.x} position={[p.x, p.h / 2, p.z]} rotation={[0, Math.PI / 4, 0]}>
-                    <coneGeometry args={[p.side / Math.SQRT2, p.h, 4, 1]} />
-                    <meshBasicMaterial color={p.z < -190 ? '#0d2119' : '#0a1a14'} fog={false} />
-                </mesh>
-            ))}
-            <mesh geometry={sphinx} position={[-124, 0, -160]} scale={[2.3, 2.3, 2.3]}>
-                <meshBasicMaterial color={SILHOUETTE} fog={false} />
-            </mesh>
-            <mesh geometry={tower} position={[-170, 0, -170]}>
-                <meshBasicMaterial color="#071410" fog={false} />
-            </mesh>
-            <mesh geometry={dunes} position={[0, 0, -152]}>
-                <meshBasicMaterial color={SILHOUETTE} fog={false} />
-            </mesh>
         </group>
     );
 };
@@ -1018,7 +947,6 @@ const HotelScene = ({ rig, onProgress, fontsReady }) => {
             <Director rig={rig} onProgress={onProgress} />
             <Street tex={tex} />
             <City tex={tex} />
-            <Egypt />
             <Lamps tex={tex} />
             <Hotel rig={rig} tex={tex} />
         </>

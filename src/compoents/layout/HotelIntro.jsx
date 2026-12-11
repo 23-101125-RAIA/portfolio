@@ -38,16 +38,28 @@ const HotelIntro = ({ leaving = false, onEnter, onExited }) => {
     useEffect(() => () => tweenRef.current && tweenRef.current.kill(), []);
 
     useEffect(() => {
-        const tween = gsap.to(rig.current, {
-            fly: 1,
-            duration: 6,
-            ease: 'sine.out',
-            onComplete: () => {
-                flyDoneRef.current = true;
-                setReady(true);
-            }
+        // start on the first painted frame so scene setup time is not swallowed by the tween,
+        // and use an ease that moves immediately (no slow-start hold)
+        let tween = null;
+        let raf2 = 0;
+        const raf1 = requestAnimationFrame(() => {
+            raf2 = requestAnimationFrame(() => {
+                tween = gsap.to(rig.current, {
+                    fly: 1,
+                    duration: 8.5,
+                    ease: 'sine.out',
+                    onComplete: () => {
+                        flyDoneRef.current = true;
+                        setReady(true);
+                    }
+                });
+            });
         });
-        return () => tween.kill();
+        return () => {
+            cancelAnimationFrame(raf1);
+            cancelAnimationFrame(raf2);
+            if (tween) tween.kill();
+        };
     }, []);
 
     const skip = useCallback(() => {

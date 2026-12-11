@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CanvasTexture, SRGBColorSpace, Texture } from 'three';
 import { analyzeFrame, loadImage } from './frameAnalysis';
 
-const MAX_SIZE = 1024;
-const EMPTY = { frameTexture: null, photoTexture: null, aspect: 0 };
+const MAX_SIZE = 768;
 
 const drawCover = (ctx, image, x, y, width, height) => {
   const scale = Math.max(width / image.width, height / image.height);
@@ -57,66 +56,88 @@ const composeLayer = (info, photo) => {
 const makeTexture = (source, Type) => {
   const texture = new Type(source);
   texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = 4;
   texture.needsUpdate = true;
   return texture;
 };
 
 const useFramedTexture = (frame, photoUrl) => {
-  const [layers, setLayers] = useState(EMPTY);
   const frameSrc = frame ? frame.src : null;
   const frameShape = frame ? frame.shape : 'square';
+  const [info, setInfo] = useState(null);
+  const [frameTexture, setFrameTexture] = useState(null);
+  const [photoTexture, setPhotoTexture] = useState(null);
+  const [plainAspect, setPlainAspect] = useState(0);
+  const photoRef = useRef(null);
 
   useEffect(() => {
-    let active = true;
-    const created = [];
+    setInfo(null);
+    setFrameTexture(null);
+    if (!frameSrc) return undefined;
 
-    const run = async () => {
-      const photoPromise = photoUrl
-        ? loadImage(photoUrl).catch((error) => {
-            console.error('VR photo failed to load:', photoUrl, error);
-            return null;
-          })
-        : Promise.resolve(null);
+    let alive = true;
+    let created = null;
 
-      if (!frameSrc) {
-        const photo = await photoPromise;
-        if (!active || !photo) return;
-        const plain = makeTexture(photo, Texture);
-        created.push(plain);
-        setLayers({
-          frameTexture: null,
-          photoTexture: plain,
-          aspect: photo.naturalWidth / photo.naturalHeight,
-        });
-        return;
-      }
-
-      const info = await analyzeFrame(frameSrc, frameShape);
-      if (!active) return;
-
-      const aspect = info.image.naturalWidth / info.image.naturalHeight;
-      const frameTexture = makeTexture(info.image, Texture);
-      created.push(frameTexture);
-      setLayers({ frameTexture, photoTexture: null, aspect });
-
-      const photo = await photoPromise;
-      if (!active) return;
-
-      const photoTexture = makeTexture(composeLayer(info, photo), CanvasTexture);
-      created.push(photoTexture);
-      setLayers({ frameTexture, photoTexture, aspect });
-    };
-
-    run().catch((error) => console.error('VR frame failed to build:', frameSrc, error));
+    analyzeFrame(frameSrc, frameShape)
+      .then((result) => {
+        if (!alive) return;
+        created = makeTexture(result.image, Texture);
+        setInfo(result);
+        setFrameTexture(created);
+      })
+      .catch((error) => console.error('VR frame failed to build:', frameSrc, error));
 
     return () => {
-      active = false;
-      created.forEach((texture) => texture.dispose());
+      alive = false;
+      if (created) created.dispose();
     };
-  }, [frameSrc, frameShape, photoUrl]);
+  }, [frameSrc, frameShape]);
 
-  return layers;
+  useEffect(() => {
+    if (frameSrc && !info) return undefined;
+
+    let alive = true;
+
+    const replace = (next) => {
+      if (photoRef.current) photoRef.current.dispose();
+      photoRef.current = next;
+      setPhotoTexture(next);
+    };
+
+    const photoPromise = photoUrl
+      ? loadImage(photoUrl).catch((error) => {
+          console.error('VR photo failed to load:', photoUrl, error);
+          return null;
+        })
+      : Promise.resolve(null);
+
+    if (frameSrc) {
+      photoPromise.then((photo) => {
+        if (alive) replace(makeTexture(composeLayer(info, photo), CanvasTexture));
+      });
+    } else if (photoUrl) {
+      photoPromise.then((photo) => {
+        if (!alive || !photo) return;
+        setPlainAspect(photo.naturalWidth / photo.naturalHeight);
+        replace(makeTexture(photo, Texture));
+      });
+    }
+
+    return () => {
+      alive = false;
+    };
+  }, [info, photoUrl, frameSrc]);
+
+  useEffect(
+    () => () => {
+      if (photoRef.current) photoRef.current.dispose();
+    },
+    []
+  );
+
+  const aspect = info ? info.image.naturalWidth / info.image.naturalHeight : plainAspect;
+
+  return { frameTexture, photoTexture, aspect };
 };
 
 export default useFramedTexture;

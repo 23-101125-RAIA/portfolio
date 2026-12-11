@@ -32,21 +32,32 @@ const isLocal = (src) => {
 
 const withBust = (src) => `${src}${src.includes('?') ? '&' : '?'}vr=${Date.now()}`;
 
+const fetchBlob = async (src, cache) => {
+  const response = await fetch(src, { mode: 'cors', cache });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.blob();
+};
+
+const fromBlob = async (blob) => {
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    return await loadElement(objectUrl, false);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+};
+
 export const loadImage = async (src) => {
   if (isLocal(src)) return loadElement(src, true);
 
   try {
-    const response = await fetch(src, { mode: 'cors', cache: 'reload' });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const blob = await response.blob();
-    const objectUrl = URL.createObjectURL(blob);
-    try {
-      return await loadElement(objectUrl, false);
-    } finally {
-      URL.revokeObjectURL(objectUrl);
-    }
+    return await fromBlob(await fetchBlob(src, 'default'));
   } catch (error) {
-    return loadElement(withBust(src), true);
+    try {
+      return await fromBlob(await fetchBlob(src, 'reload'));
+    } catch (retryError) {
+      return loadElement(withBust(src), true);
+    }
   }
 };
 
