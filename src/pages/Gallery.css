@@ -1,4 +1,3 @@
-
 :root {
   --gallery-bg: #fff3da;
   --gallery-green-light: #559e7b;
@@ -29,28 +28,19 @@
   transform-origin: 50% 0;
   transition: opacity 0.6s ease;
   animation:
-    gallery-chandelier-drop 1.8s cubic-bezier(0.22, 1, 0.36, 1) backwards,
-    gallery-chandelier-sway 8s ease-in-out 1.8s infinite;
+    gallery-chandelier-drop 1.4s ease-out backwards,
+    gallery-chandelier-sway 8s ease-in-out 1.4s infinite;
 }
 
 @keyframes gallery-chandelier-drop {
-  0% {
-    translate: 0 -100%;
-    rotate: 4deg;
+  from {
+    translate: 0 -2cqw;
+    rotate: -1deg;
     opacity: 0;
   }
-  55% {
-    translate: 0 3%;
-    rotate: -3deg;
-    opacity: 1;
-  }
-  75% {
+  to {
     translate: 0 0;
-    rotate: 2deg;
-  }
-  100% {
-    translate: 0 0;
-    rotate: 0deg;
+    rotate: -1deg;
     opacity: 1;
   }
 }
@@ -90,18 +80,18 @@
   font-family: "Aestera", serif;
   font-style: normal;
   font-weight: 400;
-  line-height: 1.15;
+  line-height: 1.30;
 }
 
 .gallery-intro__eyebrow {
   color: var(--gallery-green-light);
-  font-size: max(18px, 2.2cqw);
+  font-size: max(18px, 2.6cqw);
   text-transform: capitalize;
 }
 
 .gallery-intro__title {
   color: var(--gallery-green-dark);
-  font-size: max(22px, 2.8cqw);
+  font-size: max(22px, 3.2cqw);
   text-transform: capitalize;
 }
 
@@ -139,19 +129,19 @@
 }
 
 .gallery-intro__eyebrow {
-  animation-delay: 1s;
+  animation-delay: 0s;
 }
 
 .gallery-intro__title {
-  animation-delay: 1.25s;
+  animation-delay: 0.1s;
 }
 
 .gallery-intro__text {
-  animation-delay: 1.5s;
+  animation-delay: 0.2s;
 }
 
 .gallery-intro__actions {
-  animation-delay: 1.75s;
+  animation-delay: 0.3s;
 }
 
 @keyframes gallery-vintage-in {
@@ -252,8 +242,8 @@ button.gallery-frame {
   rotate: var(--rot, 0deg);
   will-change: translate, rotate;
   animation:
-    gallery-hang 2.8s ease-in-out var(--hang, 0.6s) both,
-    gallery-idle var(--idle, 8s) ease-in-out calc(var(--hang, 0.6s) + 2.8s + var(--phase, 0s)) infinite;
+    gallery-hang 1.4s ease-out both,
+    gallery-idle var(--idle, 8s) ease-in-out calc(1.4s + var(--phase, 0s)) infinite;
 }
 
 .gallery-hero__frame .gallery-frame__photo {
@@ -266,36 +256,12 @@ button.gallery-frame {
 }
 
 @keyframes gallery-hang {
-  0% {
-    translate: 0 calc(var(--drop, 100cqw) * -1);
-    rotate: 0deg;
-    opacity: 0;
-    animation-timing-function: cubic-bezier(0.25, 0.7, 0.35, 1);
-  }
-  36% {
+  from {
+    translate: 0 -2cqw;
     opacity: 0;
   }
-  58% {
-    opacity: 1;
-  }
-  62% {
+  to {
     translate: 0 0;
-    rotate: calc(var(--rot, 0deg) + 7deg);
-    opacity: 1;
-    animation-timing-function: ease-in-out;
-  }
-  74% {
-    rotate: calc(var(--rot, 0deg) - 5deg);
-  }
-  84% {
-    rotate: calc(var(--rot, 0deg) + 3deg);
-  }
-  92% {
-    rotate: calc(var(--rot, 0deg) - 1.5deg);
-  }
-  100% {
-    translate: 0 0;
-    rotate: var(--rot, 0deg);
     opacity: 1;
   }
 }
