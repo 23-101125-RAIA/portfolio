@@ -88,7 +88,7 @@
 .details-title {
   margin: 0 0 18px;
   color: var(--details-green);
-    font-family: "Aestera", serif,s Philosopher, serif;
+  font-family: "Aestera", "Philosopher", serif;
   font-size: 32px;
   font-style: normal;
   font-weight: 400;
@@ -497,7 +497,7 @@
 .details-lb-count {
   min-width: 100px;
   color: var(--lb-beige);
-    font-family: "Aestera", serif, Philosopher, serif;
+  font-family: "Aestera", "Philosopher", serif;
   font-size: 22px;
   text-align: center;
   letter-spacing: 1px;
@@ -900,6 +900,27 @@
       opacity: 1;
       transform: translateY(0);
     }
+  }
+}
+
+@media (max-width: 768px) {
+  .details-card {
+    padding: 14% 7% 10%;
+  }
+
+  .details-card-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .details-seal {
+    top: -32px;
+    right: 12px;
+    width: 72px;
+  }
+
+  .details-meta {
+    padding: 18px 80px 18px 32px;
   }
 }
 

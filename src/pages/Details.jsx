@@ -222,7 +222,6 @@ const Details = () => {
     setActiveSlug(item.slug);
   };
 
-  const buildLink = (item) => `/project/${item.slug}${category ? `?category=${category}` : ''}`;
   const backLink = `${PROJECTS_PATH}${category ? `?category=${category}` : ''}`;
 
   const detail = project ? project.detail : {};
@@ -297,7 +296,7 @@ const Details = () => {
 
   useEffect(() => {
     if (!galleryEl) return undefined;
-    const update = () => setGalleryWidth(Math.floor(galleryEl.getBoundingClientRect().width));
+    const update = () => setGalleryWidth(Math.floor(galleryEl.clientWidth));
     update();
     const observer = new ResizeObserver(update);
     observer.observe(galleryEl);

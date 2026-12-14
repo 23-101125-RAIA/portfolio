@@ -1,10 +1,14 @@
-
 .error-wrapper {
   min-height: 100vh;
   background-color: #fff3da;
   background-image: url('../assets/imgs/bg-pattern.webp');
   background-size: contain;
   background-repeat: repeat;
+}
+
+.error-wrapper.bkk {
+  height: auto !important;
+  overflow: clip !important;
 }
 
 .error-page {
@@ -16,7 +20,7 @@
   align-items: center;
   justify-content: center;
   gap: 107px;
-  padding: 110px  200px 0;
+  padding: 110px 200px 0;
   margin-bottom: -200px;
 }
 

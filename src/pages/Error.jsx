@@ -27,7 +27,7 @@ const Error = () => {
   }, []);
 
   return (
-    <div className="bkk">
+    <div className="error-wrapper bkk">
       <Header />
 
       <main className="error-page">
