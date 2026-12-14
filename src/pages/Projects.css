@@ -23,6 +23,14 @@
   animation: projects-vignette 2.4s ease-out forwards;
 }
 
+.projects-back {
+  position: absolute;
+  bottom: 10px;
+  left: 8vw;
+  z-index: 6;
+  animation: projects-fade 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) 1.2s backwards;
+}
+
 .projects-paper {
   position: relative;
   flex: none;
@@ -349,6 +357,11 @@
   100% { opacity: 0; }
 }
 
+@keyframes projects-fade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
 @keyframes projects-draw {
   0% {
     stroke-dashoffset: 700;
@@ -431,6 +444,11 @@
     margin-left: calc(var(--h) * var(--pull));
   }
 
+  .projects-back {
+    bottom: calc(10 * var(--u));
+    left: calc(8 * var(--rw) / 100);
+  }
+
   .projects-title {
     font-size: max(10px, 7.5cqw);
   }
@@ -495,6 +513,7 @@
   .projects-subtitle,
   .projects-list li,
   .projects-pages,
+  .projects-back,
   .projects-mailbox {
     animation: none;
   }

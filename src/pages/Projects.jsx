@@ -7,6 +7,7 @@ import { sbImg } from '../utils/supabaseImage';
 
 import Header from '../compoents/layout/Header';
 import Footer from '../compoents/layout/Footer';
+import VintageButtonSecondary from '../compoents/common/VintageButtonSecondary';
 
 import paperImg from '../assets/imgs/paper-projects.webp';
 import mailboxImg from '../assets/imgs/mailbox.webp';
@@ -244,6 +245,10 @@ const Projects = () => {
     navigate(`/project/${project.slug}${slug ? `?category=${slug}` : ''}`);
   };
 
+  const goBack = () => {
+    navigate(-1);
+  };
+
   return (
     <div className="bkk">
       <Header />
@@ -338,6 +343,10 @@ const Projects = () => {
               </div>
             </div>
           </div>
+        </div>
+
+        <div className="projects-back">
+          <VintageButtonSecondary onClick={goBack}>Back</VintageButtonSecondary>
         </div>
       </main>
 
