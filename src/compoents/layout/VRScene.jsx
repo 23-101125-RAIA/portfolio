@@ -16,6 +16,7 @@ import { getFrame } from './galleryLayout';
 import VRText from './VRText';
 import ProjectPopup from './VRProjectPopup';
 import EndPiece from './VREndPiece';
+import VRIntro from './VRIntro';
 import {
   HALF_WIDTH,
   HALL_HEIGHT,
@@ -54,6 +55,14 @@ const EYE_HEIGHT = 1.6;
 const MOVE_SPEED = 2.2;
 const SNAP_ANGLE = Math.PI / 6;
 const WALL_CLEARANCE = 0.45;
+const HOLD_ACCEL = 7;
+const PINCH_ON = 0.022;
+const PINCH_OFF = 0.04;
+const CLICK_COOLDOWN = 350;
+const INTRO_DISTANCE = 2;
+const INTRO_HEIGHT = 1.5;
+
+const moveGuard = { active: false, releasedAt: 0 };
 
 const TEXT_TITLE_Y = 2.75;
 const TEXT_SUBTITLE_Y = 2.68;
@@ -695,6 +704,7 @@ const VRItem = ({ item, index, glow, isLast, loadPhoto, onSelect }) => {
   const hitProps = {
     onClick: (event) => {
       if (event.delta > 8) return;
+      if (moveGuard.active || performance.now() - moveGuard.releasedAt < CLICK_COOLDOWN) return;
       event.stopPropagation();
       onSelect(index);
     },
@@ -832,6 +842,7 @@ const DesktopRig = ({ minT, maxT }) => {
   const targetT = useRef(START_T);
   const currentT = useRef(START_T);
   const heading = useRef(headingAt(START_T));
+  const held = useRef({ fwd: false, back: false, mouse: false });
 
   useEffect(() => {
     if (session) return undefined;
@@ -842,12 +853,27 @@ const DesktopRig = ({ minT, maxT }) => {
       targetT.current = Math.max(minT, Math.min(maxT, targetT.current + delta));
     };
 
-    const onDown = () => {
+    const keyDir = (key) => {
+      if (['ArrowUp', 'w', 'W'].includes(key)) return 1;
+      if (['ArrowDown', 's', 'S'].includes(key)) return -1;
+      return 0;
+    };
+
+    let holdTimer = null;
+
+    const onDown = (e) => {
       dragging = true;
+      if (e.button !== 0) return;
+      window.clearTimeout(holdTimer);
+      holdTimer = window.setTimeout(() => {
+        held.current.mouse = true;
+      }, 180);
     };
 
     const onUp = () => {
       dragging = false;
+      window.clearTimeout(holdTimer);
+      held.current.mouse = false;
     };
 
     const onMove = (e) => {
@@ -862,8 +888,20 @@ const DesktopRig = ({ minT, maxT }) => {
     };
 
     const onKey = (e) => {
-      if (['ArrowUp', 'w', 'W'].includes(e.key)) walk(1.5);
-      if (['ArrowDown', 's', 'S'].includes(e.key)) walk(-1.5);
+      const dir = keyDir(e.key);
+      if (!dir) return;
+      held.current[dir > 0 ? 'fwd' : 'back'] = true;
+    };
+
+    const onKeyUp = (e) => {
+      const dir = keyDir(e.key);
+      if (!dir) return;
+      held.current[dir > 0 ? 'fwd' : 'back'] = false;
+    };
+
+    const onBlur = () => {
+      held.current.fwd = false;
+      held.current.back = false;
     };
 
     domElement.addEventListener('pointerdown', onDown);
@@ -871,6 +909,8 @@ const DesktopRig = ({ minT, maxT }) => {
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointermove', onMove);
     window.addEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
 
     return () => {
       domElement.removeEventListener('pointerdown', onDown);
@@ -878,11 +918,24 @@ const DesktopRig = ({ minT, maxT }) => {
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+      window.clearTimeout(holdTimer);
+      held.current.fwd = false;
+      held.current.back = false;
+      held.current.mouse = false;
     };
   }, [session, domElement, minT, maxT]);
 
   useFrame(() => {
     if (session) return;
+    const dir = (held.current.fwd || held.current.mouse ? 1 : 0) - (held.current.back ? 1 : 0);
+    if (dir !== 0) {
+      targetT.current = Math.max(minT, Math.min(maxT, currentT.current + dir * 0.5));
+    } else if (held.current.wasMoving) {
+      targetT.current = currentT.current;
+    }
+    held.current.wasMoving = dir !== 0;
     currentT.current += (targetT.current - currentT.current) * 0.08;
     heading.current += (headingAt(currentT.current) - heading.current) * 0.12;
     const point = pathPoint(currentT.current);
@@ -924,6 +977,10 @@ const XRRig = ({ originRef, maxT }) => {
   const session = useXR((state) => state.session);
   const left = useXRInputSourceState('controller', 'left');
   const right = useXRInputSourceState('controller', 'right');
+  const leftHand = useXRInputSourceState('hand', 'left');
+  const holding = useRef(false);
+  const pinching = useRef(false);
+  const speed = useRef(0);
   const baseSpace = useRef(null);
   const previous = useRef(null);
   const along = useRef(START_T);
@@ -938,6 +995,10 @@ const XRRig = ({ originRef, maxT }) => {
     previous.current = null;
     settled.current = 0;
     calibrated.current = false;
+    holding.current = false;
+    pinching.current = false;
+    speed.current = 0;
+    moveGuard.active = false;
     if (!session) return undefined;
 
     let alive = true;
@@ -1029,6 +1090,45 @@ const XRRig = ({ originRef, maxT }) => {
       }
     }
 
+    const gripPressed = (source) => {
+      const grip = source && source.gamepad ? source.gamepad['xr-standard-squeeze'] : null;
+      return Boolean(grip && grip.state === 'pressed');
+    };
+
+    const hand = leftHand && leftHand.inputSource ? leftHand.inputSource.hand : null;
+    let pinchNow = false;
+    if (hand && frame.getJointPose) {
+      const thumb = hand.get('thumb-tip');
+      const index = hand.get('index-finger-tip');
+      const thumbPose = thumb ? frame.getJointPose(thumb, space) : null;
+      const indexPose = index ? frame.getJointPose(index, space) : null;
+      if (thumbPose && indexPose) {
+        const tp = thumbPose.transform.position;
+        const ip = indexPose.transform.position;
+        const gap = Math.hypot(tp.x - ip.x, tp.y - ip.y, tp.z - ip.z);
+        pinchNow = pinching.current ? gap < PINCH_OFF : gap < PINCH_ON;
+      }
+    }
+    pinching.current = pinchNow;
+
+    const holdNow = gripPressed(left) || gripPressed(right) || pinchNow;
+    if (holdNow !== holding.current) {
+      holding.current = holdNow;
+      moveGuard.active = holdNow;
+      if (!holdNow) moveGuard.releasedAt = performance.now();
+    }
+
+    const goal = holdNow ? MOVE_SPEED : 0;
+    speed.current += (goal - speed.current) * Math.min(1, delta * HOLD_ACCEL);
+    if (!holdNow && speed.current < 0.02) speed.current = 0;
+
+    if (speed.current > 0) {
+      const heading = facingOf(q) + origin.rotation.y;
+      const step = speed.current * delta;
+      origin.position.x += -Math.sin(heading) * step;
+      origin.position.z += -Math.cos(heading) * step;
+    }
+
     if (moveStick) {
       const x = moveStick.xAxis || 0;
       const y = moveStick.yAxis || 0;
@@ -1071,6 +1171,7 @@ const VRScene = ({ items }) => {
   const session = useXR((state) => state.session);
   const glow = useGlowTexture();
   const [active, setActive] = useState(null);
+  const [introDone, setIntroDone] = useState(false);
   const [reach, setReach] = useState(START_T + LOOKAHEAD);
   const reachRef = useRef(START_T + LOOKAHEAD);
   const gl = useThree((state) => state.gl);
@@ -1097,6 +1198,10 @@ const VRScene = ({ items }) => {
     };
   }, []);
 
+  useEffect(() => {
+    setIntroDone(false);
+  }, [session]);
+
   useLayoutEffect(() => {
     const origin = originRef.current;
     if (!origin) return;
@@ -1114,6 +1219,7 @@ const VRScene = ({ items }) => {
   const endT = FIRST_T + (pairs - 1) * SPACING_T + BAY_AFTER + END_MARGIN;
 
   const endPoint = pathPoint(endT - 0.04);
+  const introSpot = pathPoint(START_T + INTRO_DISTANCE);
 
   const popup = useMemo(() => {
     if (active === null || !items[active]) return null;
@@ -1159,6 +1265,14 @@ const VRScene = ({ items }) => {
           onSelect={(picked) => setActive((current) => (current === picked ? null : picked))}
         />
       ))}
+
+      {!introDone && (
+        <VRIntro
+          key={session ? 'xr' : 'preview'}
+          position={[introSpot.x, INTRO_HEIGHT, introSpot.z]}
+          onDone={() => setIntroDone(true)}
+        />
+      )}
 
       {popup && <ProjectPopup key={popup.item.gallery_id} item={popup.item} position={popup.position} onClose={() => setActive(null)} />}
     </>
