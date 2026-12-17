@@ -4,8 +4,8 @@ export const HALL_HEIGHT = 4.4;
 export const HALF_WIDTH = 3.2;
 export const WAINSCOT_HEIGHT = 1.05;
 
-const AMPLITUDE = 0;
-const WAVELENGTH = 50;
+const AMPLITUDE = 6;
+const WAVELENGTH = 46;
 const STEP = 0.4;
 const TWO_PI = Math.PI * 2;
 

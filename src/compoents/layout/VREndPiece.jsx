@@ -7,7 +7,7 @@ const CANVAS_W = 1920;
 const CANVAS_H = 1080;
 const PANEL_W = 5.6;
 const PANEL_H = (PANEL_W * CANVAS_H) / CANVAS_W;
-const FONT = '"Aestera - Personal use", serif';
+const FONT = '"Philosopher", serif';
 const GOLD = '#b98a4b';
 const GREEN = '#1f6044';
 
@@ -18,15 +18,15 @@ const draw = (ctx, divider) => {
   if ('letterSpacing' in ctx) ctx.letterSpacing = '8px';
 
   ctx.fillStyle = GOLD;
-  ctx.font = `130px ${FONT}`;
+  ctx.font = `bold 130px ${FONT}`;
   ctx.fillText('THIS IS', CANVAS_W / 2, 340);
 
   let size = 220;
   ctx.fillStyle = GREEN;
-  ctx.font = `${size}px ${FONT}`;
+  ctx.font = `bold ${size}px ${FONT}`;
   while (size > 80 && ctx.measureText('THE WHOLE GALLERY').width > 1640) {
     size -= 6;
-    ctx.font = `${size}px ${FONT}`;
+    ctx.font = `bold ${size}px ${FONT}`;
   }
   ctx.fillText('THE WHOLE GALLERY', CANVAS_W / 2, 580);
 
@@ -67,7 +67,7 @@ const VREndPiece = ({ position, rotation }) => {
   useEffect(() => {
     let alive = true;
     document.fonts
-      .load(`130px ${FONT}`)
+      .load(`bold 130px ${FONT}`)
       .catch(() => {})
       .then(() => {
         if (alive) setFontReady(true);

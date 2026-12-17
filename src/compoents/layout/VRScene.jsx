@@ -5,18 +5,22 @@ import {
   AdditiveBlending,
   CanvasTexture,
   DoubleSide,
+  Quaternion,
   RepeatWrapping,
   SRGBColorSpace,
   TextureLoader,
   Vector3,
-  VideoTexture,
 } from 'three';
 import useFramedTexture from './useFramedTexture';
 import { getFrame } from './galleryLayout';
 import VRText from './VRText';
 import ProjectPopup from './VRProjectPopup';
 import EndPiece from './VREndPiece';
-import VRIntro from './VRIntro';
+import VRIntro, { CloseButton, InfoButton } from './VRIntro';
+import Chandelier from './VRChandelier';
+import Boundary, { boundaryState, BOUNDARY_RADIUS } from './VRBoundary';
+import { preloadProjects } from './projectInfo';
+import { enterVRMusic, leaveVRMusic, playClick, playHover, preloadClick } from './vrSound';
 import {
   HALF_WIDTH,
   HALL_HEIGHT,
@@ -33,7 +37,6 @@ import {
 } from './vrPath';
 import wallImg from '../../assets/imgs/wall.png';
 import patternImg from '../../assets/imgs/bg-pattern.png';
-import chandelierVideo from '../../assets/imgs/Chandelier.webm';
 
 const FRAME_HEIGHT = 2;
 const FRAME_MAX_WIDTH = 2;
@@ -42,27 +45,53 @@ const TEXT_WIDTH = 2.0;
 const WALL_INSET = 0.06;
 const PILASTER_INSET = 0.1;
 
-const BAY_BEFORE = FRAME_MAX_WIDTH / 2 + 0.9;
-const BAY_AFTER = FRAME_MAX_WIDTH / 2 + TEXT_GAP + TEXT_WIDTH + 0.9;
+const BAY_BEFORE = FRAME_MAX_WIDTH / 2 + 1.7;
+const BAY_AFTER = FRAME_MAX_WIDTH / 2 + TEXT_GAP + TEXT_WIDTH + 1.7;
 const SPACING_T = BAY_BEFORE + BAY_AFTER;
 const FIRST_T = 4.2;
 const START_T = 0.8;
 const MIN_T = 0.3;
 const END_MARGIN = 0.6;
 const PHYSICAL_GAIN = 5;
-const EYE_HEIGHT = 1.6;
+const EYE_HEIGHT = 1.45;
 
 const MOVE_SPEED = 2.2;
 const SNAP_ANGLE = Math.PI / 6;
-const WALL_CLEARANCE = 0.45;
-const HOLD_ACCEL = 7;
+const WALL_CLEARANCE = 0.55;
+const HAND_DEADZONE = 0.04;
+const HAND_RANGE = 0.15;
 const PINCH_ON = 0.022;
 const PINCH_OFF = 0.04;
-const CLICK_COOLDOWN = 350;
+const CLICK_COOLDOWN = 250;
 const INTRO_DISTANCE = 2;
-const INTRO_HEIGHT = 1.5;
+const INTRO_HEIGHT = 1.35;
+
+const XR_MIN_T = 0.8;
+const END_STOP = 1.1;
+const VIEW_AHEAD = 0.9;
+const CARD_AHEAD = 2.0;
+const CARD_LATERAL = 2.1;
+const FRAME_CENTER_Y = 2.05;
+const FADE_TIME = 0.22;
+const FADE_HOLD_FRAMES = 3;
+
+const READ_MORE_W = 0.85;
+const READ_MORE_GAP = 0.12;
+const READ_MORE_CANVAS_W = 560;
+const READ_MORE_CANVAS_H = 222;
+const READ_MORE_H = (READ_MORE_W * READ_MORE_CANVAS_H) / READ_MORE_CANVAS_W;
 
 const moveGuard = { active: false, releasedAt: 0 };
+const focusState = { request: null, fade: 0, hold: 0 };
+
+const wrapAngle = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
+
+const releaseFocus = () => {
+  const request = focusState.request;
+  if (!request) return;
+  focusState.request = null;
+  request.onArrive();
+};
 
 const TEXT_TITLE_Y = 2.75;
 const TEXT_SUBTITLE_Y = 2.68;
@@ -81,8 +110,11 @@ const CHANDELIER_HEIGHT = 1.5;
 
 const DUST_COUNT = 60;
 const LOOKAHEAD = 15;
-const POPUP_OUT = 2;
-const POPUP_HEIGHT = 2;
+const POPUP_OUT = 2.4;
+const CLOSE_AHEAD = 3.2;
+const CLOSE_BEHIND = 2.6;
+const CLOSE_FAR = 9;
+const POPUP_HEIGHT = 1.5;
 const TEXT_HIT_BOTTOM = 1.55;
 
 const itemSide = (index) => (index % 2 === 0 ? 1 : -1);
@@ -127,15 +159,17 @@ const splitTitle = (title = '') => {
 const useGlowTexture = () =>
   useMemo(() => {
     const canvas = document.createElement('canvas');
-    canvas.width = 128;
-    canvas.height = 128;
+    canvas.width = 256;
+    canvas.height = 256;
     const ctx = canvas.getContext('2d');
-    const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gradient.addColorStop(0, 'rgba(255,255,255,1)');
-    gradient.addColorStop(0.45, 'rgba(255,255,255,0.35)');
-    gradient.addColorStop(1, 'rgba(255,255,255,0)');
+    const gradient = ctx.createRadialGradient(128, 128, 0, 128, 128, 112);
+    for (let i = 0; i <= 12; i += 1) {
+      const p = i / 12;
+      const falloff = (1 - p) ** 2 * (1 + 2 * p);
+      gradient.addColorStop(p, `rgba(255,255,255,${(falloff * falloff).toFixed(4)})`);
+    }
     ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 128, 128);
+    ctx.fillRect(0, 0, 256, 256);
     const texture = new CanvasTexture(canvas);
     texture.colorSpace = SRGBColorSpace;
     return texture;
@@ -535,75 +569,12 @@ const Billboard = ({ position, children }) => {
   );
 };
 
-const useVideoTexture = (url) => {
-  const [result, setResult] = useState(null);
-
-  useEffect(() => {
-    const video = document.createElement('video');
-    video.src = url;
-    video.crossOrigin = 'anonymous';
-    video.loop = true;
-    video.muted = true;
-    video.playsInline = true;
-    video.preload = 'auto';
-
-    const texture = new VideoTexture(video);
-    texture.colorSpace = SRGBColorSpace;
-
-    const onReady = () => {
-      setResult({ texture, aspect: video.videoWidth / video.videoHeight });
-      video.play().catch(() => {});
-    };
-
-    video.addEventListener('loadeddata', onReady, { once: true });
-    video.load();
-
-    return () => {
-      video.removeEventListener('loadeddata', onReady);
-      video.pause();
-      video.removeAttribute('src');
-      video.load();
-      texture.dispose();
-    };
-  }, [url]);
-
-  return result;
-};
-
-const keyBlack = (shader) => {
-  shader.fragmentShader = shader.fragmentShader.replace(
-    '#include <map_fragment>',
-    `#include <map_fragment>
-    float keyed = smoothstep(0.1, 0.45, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)));
-    diffuseColor.a *= keyed;`
-  );
-};
-
 const Chandeliers = ({ ts }) => {
-  const video = useVideoTexture(chandelierVideo);
-
-  if (!video) return null;
-
-  const height = CHANDELIER_HEIGHT;
-  const width = height * video.aspect;
-  const y = HALL_HEIGHT - height / 2 - 0.08;
+  const y = HALL_HEIGHT - 0.08;
 
   return ts.map((t) => {
     const p = pathPoint(t);
-    return (
-      <Billboard key={t} position={[p.x, y, p.z]}>
-        <mesh>
-          <planeGeometry args={[width, height]} />
-          <meshBasicMaterial
-            map={video.texture}
-            transparent
-            depthWrite={false}
-            toneMapped={false}
-            onBeforeCompile={keyBlack}
-          />
-        </mesh>
-      </Billboard>
-    );
+    return <Chandelier key={t} position={[p.x, y, p.z]} scale={CHANDELIER_HEIGHT / 1.25} />;
   });
 };
 
@@ -634,7 +605,7 @@ const Dust = ({ endT, glow }) => {
   });
 
   return (
-    <points ref={ref} frustumCulled={false}>
+    <points ref={ref} frustumCulled={false} raycast={() => null}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[data.positions, 3]} />
       </bufferGeometry>
@@ -680,7 +651,184 @@ const VRFrame = ({ layers, width, height, y }) => (
   </>
 );
 
-const VRItem = ({ item, index, glow, isLast, loadPhoto, onSelect }) => {
+const readMoreTextures = { promise: null, normal: null, hover: null };
+
+const roundedRect = (ctx, x, y, w, h, r) => {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+};
+
+const drawReadMore = (hover) => {
+  const canvas = document.createElement('canvas');
+  canvas.width = READ_MORE_CANVAS_W;
+  canvas.height = READ_MORE_CANVAS_H;
+  const ctx = canvas.getContext('2d');
+  const w = READ_MORE_CANVAS_W;
+  const h = READ_MORE_CANVAS_H - 22;
+  const r = h / 2;
+
+  roundedRect(ctx, 6, 18, w - 12, h - 8, r - 4);
+  ctx.fillStyle = '#440103';
+  ctx.fill();
+
+  roundedRect(ctx, 6, 6, w - 12, h - 8, r - 4);
+  ctx.fillStyle = hover ? '#fff3da' : '#9a0004';
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#440103';
+  ctx.stroke();
+
+  ctx.save();
+  ctx.setLineDash([8, 7]);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = hover ? 'rgba(107,0,3,0.55)' : 'rgba(255,243,218,0.55)';
+  roundedRect(ctx, 20, 20, w - 40, h - 36, r - 18);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = hover ? '#440103' : '#fff3da';
+  ctx.font = `bold 72px ${BODY_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Read more', w / 2, 6 + (h - 8) / 2 + 3);
+
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+};
+
+const loadReadMoreTextures = () => {
+  if (!readMoreTextures.promise) {
+    readMoreTextures.promise = document.fonts
+      .load(`bold 72px ${BODY_FONT}`)
+      .catch(() => {})
+      .then(() => {
+        readMoreTextures.normal = drawReadMore(false);
+        readMoreTextures.hover = drawReadMore(true);
+        return readMoreTextures;
+      });
+  }
+  return readMoreTextures.promise;
+};
+
+const useReadMoreTextures = () => {
+  const [ready, setReady] = useState(Boolean(readMoreTextures.normal));
+
+  useEffect(() => {
+    let alive = true;
+    loadReadMoreTextures().then(() => {
+      if (alive) setReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  return ready ? readMoreTextures : null;
+};
+
+const ReadMoreButton = ({ y, onPress }) => {
+  const textures = useReadMoreTextures();
+  const inXR = useXR((state) => Boolean(state.session));
+  const [hover, setHover] = useState(false);
+
+  useEffect(
+    () => () => {
+      document.body.style.cursor = '';
+    },
+    []
+  );
+
+  if (!textures) return null;
+
+  return (
+    <group position={[READ_MORE_W / 2, y - READ_MORE_H / 2, 0.05]} scale={hover ? 1.04 : 1}>
+      <mesh renderOrder={3} raycast={() => null}>
+        <planeGeometry args={[READ_MORE_W, READ_MORE_H]} />
+        <meshBasicMaterial
+          map={hover ? textures.hover : textures.normal}
+          transparent
+          alphaTest={0.02}
+          toneMapped={false}
+        />
+      </mesh>
+      <mesh
+        position={[0, 0, 0.02]}
+        onClick={(event) => {
+          if (!inXR && event.delta > 8) return;
+          if (moveGuard.active || performance.now() - moveGuard.releasedAt < CLICK_COOLDOWN) return;
+          event.stopPropagation();
+          playClick();
+          onPress();
+        }}
+        onPointerOver={(event) => {
+          event.stopPropagation();
+          playHover();
+          setHover(true);
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          setHover(false);
+          document.body.style.cursor = '';
+        }}
+      >
+        <planeGeometry args={[READ_MORE_W + 0.08, READ_MORE_H + 0.08]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+    </group>
+  );
+};
+
+const FocusFade = () => {
+  const ref = useRef();
+  const material = useRef();
+  const gl = useThree((state) => state.gl);
+  const position = useMemo(() => new Vector3(), []);
+  const rotation = useMemo(() => new Quaternion(), []);
+
+  useFrame(() => {
+    const mesh = ref.current;
+    if (!mesh || !material.current) return;
+    const amount = gl.xr.isPresenting ? focusState.fade : 0;
+    mesh.visible = amount > 0.001;
+    if (!mesh.visible) return;
+    const cam = gl.xr.getCamera();
+    cam.getWorldPosition(position);
+    cam.getWorldQuaternion(rotation);
+    mesh.position.copy(position);
+    mesh.quaternion.copy(rotation);
+    mesh.translateZ(-0.3);
+    material.current.opacity = amount;
+  });
+
+  return (
+    <mesh ref={ref} visible={false} renderOrder={3000} raycast={() => null}>
+      <planeGeometry args={[2, 2]} />
+      <meshBasicMaterial
+        ref={material}
+        color={COLORS.beige}
+        transparent
+        opacity={0}
+        depthTest={false}
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </mesh>
+  );
+};
+
+const VRItem = ({ item, index, glow, isLast, loadPhoto, onSelect, onFocus }) => {
+  const inXR = useXR((state) => Boolean(state.session));
   const layers = useFramedTexture(getFrame(index), loadPhoto ? item.image_url : null);
   const [hover, setHover] = useState(false);
   const side = itemSide(index);
@@ -693,6 +841,18 @@ const VRItem = ({ item, index, glow, isLast, loadPhoto, onSelect }) => {
   const titleLines = Math.min(3, Math.max(1, Math.ceil((name || '').length / TITLE_CHARS_PER_LINE)));
   const titleTop = TEXT_TITLE_Y + titleLines * TITLE_SIZE * TITLE_LINE_HEIGHT;
   const frameY = titleTop - height / 2;
+  const [descHeight, setDescHeight] = useState(0);
+  const glowMaterial = useRef();
+
+  useFrame((_, delta) => {
+    const material = glowMaterial.current;
+    if (!material) return;
+    const goal = hover ? 0.9 : 0.6;
+    material.opacity += (goal - material.opacity) * Math.min(1, delta * 6);
+  });
+  const readMoreY = item.description
+    ? TEXT_DESC_Y - (descHeight || 0.4) - READ_MORE_GAP
+    : TEXT_SUBTITLE_Y - 0.2 - READ_MORE_GAP;
 
   useEffect(
     () => () => {
@@ -703,9 +863,10 @@ const VRItem = ({ item, index, glow, isLast, loadPhoto, onSelect }) => {
 
   const hitProps = {
     onClick: (event) => {
-      if (event.delta > 8) return;
+      if (!inXR && event.delta > 8) return;
       if (moveGuard.active || performance.now() - moveGuard.releasedAt < CLICK_COOLDOWN) return;
       event.stopPropagation();
+      playClick();
       onSelect(index);
     },
     onPointerOver: (event) => {
@@ -741,13 +902,14 @@ const VRItem = ({ item, index, glow, isLast, loadPhoto, onSelect }) => {
       {isLast && <Pilaster t={place.after} side={side} />}
 
       <group position={place.frame.position} rotation={place.frame.rotation}>
-        <mesh position={[0, frameY, -0.02]}>
-          <planeGeometry args={[width + 1.6, height + 1.6]} />
+        <mesh position={[0, frameY, -0.02]} raycast={() => null}>
+          <planeGeometry args={[width + 2.4, height + 2.2]} />
           <meshBasicMaterial
+            ref={glowMaterial}
             map={glow}
             color={COLORS.glow}
             transparent
-            opacity={hover ? 0.95 : 0.6}
+            opacity={0.6}
             blending={AdditiveBlending}
             depthWrite={false}
             toneMapped={false}
@@ -766,7 +928,7 @@ const VRItem = ({ item, index, glow, isLast, loadPhoto, onSelect }) => {
           <meshBasicMaterial color={COLORS.gold} />
         </mesh>
 
-        <mesh position={[0, 0.015, 1.5]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh position={[0, 0.015, 1.5]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
           <planeGeometry args={[width + 1.4, 3]} />
           <meshBasicMaterial
             map={glow}
@@ -793,6 +955,7 @@ const VRItem = ({ item, index, glow, isLast, loadPhoto, onSelect }) => {
           <VRText
             text={name}
             font={BODY_FONT}
+            weight="bold"
             size={TITLE_SIZE}
             color={COLORS.green}
             maxWidth={TEXT_WIDTH}
@@ -827,8 +990,11 @@ const VRItem = ({ item, index, glow, isLast, loadPhoto, onSelect }) => {
             align="left"
             anchorY="top"
             position={[0, TEXT_DESC_Y, 0.02]}
+            onSize={(_, h) => setDescHeight(h)}
           />
         )}
+
+        <ReadMoreButton y={readMoreY} onPress={() => onFocus(index)} />
       </group>
     </>
   );
@@ -842,7 +1008,7 @@ const DesktopRig = ({ minT, maxT }) => {
   const targetT = useRef(START_T);
   const currentT = useRef(START_T);
   const heading = useRef(headingAt(START_T));
-  const held = useRef({ fwd: false, back: false, mouse: false });
+  const held = useRef({ fwd: false, back: false });
 
   useEffect(() => {
     if (session) return undefined;
@@ -859,21 +1025,13 @@ const DesktopRig = ({ minT, maxT }) => {
       return 0;
     };
 
-    let holdTimer = null;
-
-    const onDown = (e) => {
+    const onDown = () => {
       dragging = true;
-      if (e.button !== 0) return;
-      window.clearTimeout(holdTimer);
-      holdTimer = window.setTimeout(() => {
-        held.current.mouse = true;
-      }, 180);
+      if (focusState.request) focusState.request.lookFree = true;
     };
 
     const onUp = () => {
       dragging = false;
-      window.clearTimeout(holdTimer);
-      held.current.mouse = false;
     };
 
     const onMove = (e) => {
@@ -884,12 +1042,14 @@ const DesktopRig = ({ minT, maxT }) => {
 
     const onWheel = (e) => {
       e.preventDefault();
+      releaseFocus();
       walk(e.deltaY * 0.012);
     };
 
     const onKey = (e) => {
       const dir = keyDir(e.key);
       if (!dir) return;
+      releaseFocus();
       held.current[dir > 0 ? 'fwd' : 'back'] = true;
     };
 
@@ -920,16 +1080,29 @@ const DesktopRig = ({ minT, maxT }) => {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
-      window.clearTimeout(holdTimer);
       held.current.fwd = false;
       held.current.back = false;
-      held.current.mouse = false;
     };
   }, [session, domElement, minT, maxT]);
 
   useFrame(() => {
     if (session) return;
-    const dir = (held.current.fwd || held.current.mouse ? 1 : 0) - (held.current.back ? 1 : 0);
+    const focus = focusState.request;
+    if (focus) {
+      if (!focus.desktop) {
+        focus.desktop = true;
+        targetT.current = Math.max(minT, Math.min(maxT, focus.viewT));
+        focus.yaw = look.current.yaw + wrapAngle(focus.heading - headingAt(focus.viewT) - look.current.yaw);
+      }
+      if (!focus.lookFree) {
+        look.current.yaw += (focus.yaw - look.current.yaw) * 0.08;
+        look.current.pitch += (focus.pitch - look.current.pitch) * 0.08;
+      }
+      const arrived = Math.abs(currentT.current - targetT.current) < 0.04;
+      const facing = focus.lookFree || Math.abs(focus.yaw - look.current.yaw) < 0.03;
+      if (arrived && facing) releaseFocus();
+    }
+    const dir = (held.current.fwd ? 1 : 0) - (held.current.back ? 1 : 0);
     if (dir !== 0) {
       targetT.current = Math.max(minT, Math.min(maxT, currentT.current + dir * 0.5));
     } else if (held.current.wasMoving) {
@@ -961,26 +1134,29 @@ const facingOf = (q) => {
   return Math.atan2(-fx, -fz);
 };
 
-const alignRig = (origin, a, q, point, heading) => {
+const floorLift = (a) => (a.y > EYE_HEIGHT ? EYE_HEIGHT - a.y : 0);
+
+const alignRig = (origin, a, q, point, heading, floor) => {
   const rotation = heading - facingOf(q);
   const cos = Math.cos(rotation);
   const sin = Math.sin(rotation);
   origin.rotation.y = rotation;
   origin.position.set(
     point.x - (a.x * cos + a.z * sin),
-    EYE_HEIGHT - a.y,
+    floor ? floorLift(a) : EYE_HEIGHT - a.y,
     point.z - (-a.x * sin + a.z * cos)
   );
 };
 
-const XRRig = ({ originRef, maxT }) => {
+const XRRig = ({ originRef, maxT, stopT }) => {
   const session = useXR((state) => state.session);
   const left = useXRInputSourceState('controller', 'left');
   const right = useXRInputSourceState('controller', 'right');
   const leftHand = useXRInputSourceState('hand', 'left');
-  const holding = useRef(false);
   const pinching = useRef(false);
-  const speed = useRef(0);
+  const anchor = useRef(null);
+  const handMoving = useRef(false);
+  const floorSpace = useRef(false);
   const baseSpace = useRef(null);
   const previous = useRef(null);
   const along = useRef(START_T);
@@ -995,10 +1171,12 @@ const XRRig = ({ originRef, maxT }) => {
     previous.current = null;
     settled.current = 0;
     calibrated.current = false;
-    holding.current = false;
     pinching.current = false;
-    speed.current = 0;
+    anchor.current = null;
+    handMoving.current = false;
+    floorSpace.current = false;
     moveGuard.active = false;
+    boundaryState.active = false;
     if (!session) return undefined;
 
     let alive = true;
@@ -1008,7 +1186,12 @@ const XRRig = ({ originRef, maxT }) => {
     };
 
     session
-      .requestReferenceSpace('local')
+      .requestReferenceSpace('local-floor')
+      .then((result) => {
+        floorSpace.current = true;
+        return result;
+      })
+      .catch(() => session.requestReferenceSpace('local'))
       .then((result) => {
         if (!alive) return;
         space = result;
@@ -1036,11 +1219,35 @@ const XRRig = ({ originRef, maxT }) => {
     if (!calibrated.current) {
       settled.current += 1;
       if (settled.current < 10) return;
-      alignRig(origin, a, q, pathPoint(START_T), headingAt(START_T));
+      alignRig(origin, a, q, pathPoint(START_T), headingAt(START_T), floorSpace.current);
+      boundaryState.ax = a.x;
+      boundaryState.az = a.z;
+      boundaryState.active = true;
       previous.current = { x: a.x, z: a.z };
       along.current = START_T;
       calibrated.current = true;
       return;
+    }
+
+    if (floorSpace.current) origin.position.y = floorLift(a);
+
+    const focus = focusState.request;
+    if (focus) {
+      focus.clock = (focus.clock || 0) + delta;
+      focusState.fade = Math.min(1, focus.clock / FADE_TIME);
+      if (focus.clock < FADE_TIME) return;
+      alignRig(origin, a, q, pathPoint(focus.viewT), focus.heading, floorSpace.current);
+      along.current = focus.viewT;
+      previous.current = { x: a.x, z: a.z };
+      focusState.fade = 1;
+      focusState.hold = FADE_HOLD_FRAMES;
+      releaseFocus();
+      return;
+    }
+    if (focusState.hold > 0) {
+      focusState.hold -= 1;
+    } else if (focusState.fade > 0) {
+      focusState.fade = Math.max(0, focusState.fade - delta / FADE_TIME);
     }
 
     const moveStick = left && left.gamepad ? left.gamepad['xr-standard-thumbstick'] : null;
@@ -1054,7 +1261,9 @@ const XRRig = ({ originRef, maxT }) => {
       recenterPending.current = false;
       const h = headWorld(origin, a);
       const t = Math.min(maxT, Math.max(MIN_T, nearestParam(h.x, h.z, along.current, maxT)));
-      alignRig(origin, a, q, pathPoint(t), headingAt(t));
+      alignRig(origin, a, q, pathPoint(t), headingAt(t), floorSpace.current);
+      boundaryState.ax = a.x;
+      boundaryState.az = a.z;
       along.current = t;
       previous.current = { x: a.x, z: a.z };
       return;
@@ -1090,13 +1299,9 @@ const XRRig = ({ originRef, maxT }) => {
       }
     }
 
-    const gripPressed = (source) => {
-      const grip = source && source.gamepad ? source.gamepad['xr-standard-squeeze'] : null;
-      return Boolean(grip && grip.state === 'pressed');
-    };
-
     const hand = leftHand && leftHand.inputSource ? leftHand.inputSource.hand : null;
     let pinchNow = false;
+    let mid = null;
     if (hand && frame.getJointPose) {
       const thumb = hand.get('thumb-tip');
       const index = hand.get('index-finger-tip');
@@ -1107,39 +1312,67 @@ const XRRig = ({ originRef, maxT }) => {
         const ip = indexPose.transform.position;
         const gap = Math.hypot(tp.x - ip.x, tp.y - ip.y, tp.z - ip.z);
         pinchNow = pinching.current ? gap < PINCH_OFF : gap < PINCH_ON;
+        mid = { x: (tp.x + ip.x) / 2, z: (tp.z + ip.z) / 2 };
       }
     }
+    if (pinchNow && mid && !pinching.current) anchor.current = mid;
+    if (!pinchNow) anchor.current = null;
     pinching.current = pinchNow;
 
-    const holdNow = gripPressed(left) || gripPressed(right) || pinchNow;
-    if (holdNow !== holding.current) {
-      holding.current = holdNow;
-      moveGuard.active = holdNow;
-      if (!holdNow) moveGuard.releasedAt = performance.now();
-    }
-
-    const goal = holdNow ? MOVE_SPEED : 0;
-    speed.current += (goal - speed.current) * Math.min(1, delta * HOLD_ACCEL);
-    if (!holdNow && speed.current < 0.02) speed.current = 0;
-
-    if (speed.current > 0) {
-      const heading = facingOf(q) + origin.rotation.y;
-      const step = speed.current * delta;
-      origin.position.x += -Math.sin(heading) * step;
-      origin.position.z += -Math.cos(heading) * step;
-    }
-
-    if (moveStick) {
-      const x = moveStick.xAxis || 0;
-      const y = moveStick.yAxis || 0;
-      if (Math.abs(x) > 0.15 || Math.abs(y) > 0.15) {
-        const heading = facingOf(q) + origin.rotation.y;
-        const forwardX = -Math.sin(heading);
-        const forwardZ = -Math.cos(heading);
-        const step = MOVE_SPEED * delta;
-        origin.position.x += (forwardX * -y + -forwardZ * x) * step;
-        origin.position.z += (forwardZ * -y + forwardX * x) * step;
+    let handX = 0;
+    let handY = 0;
+    let handActive = false;
+    if (pinchNow && mid && anchor.current) {
+      const dx = mid.x - anchor.current.x;
+      const dz = mid.z - anchor.current.z;
+      if (Math.hypot(dx, dz) > HAND_DEADZONE) {
+        const facing = facingOf(q);
+        const forward = dx * -Math.sin(facing) + dz * -Math.cos(facing);
+        const side = dx * Math.cos(facing) + dz * -Math.sin(facing);
+        handActive = true;
+        handY = -Math.max(-1, Math.min(1, forward / HAND_RANGE));
+        handX = Math.max(-1, Math.min(1, side / HAND_RANGE));
       }
+    }
+
+    if (handActive !== handMoving.current) {
+      handMoving.current = handActive;
+      moveGuard.active = handActive;
+      if (!handActive) moveGuard.releasedAt = performance.now();
+    }
+
+    let axisX = moveStick ? moveStick.xAxis || 0 : 0;
+    let axisY = moveStick ? moveStick.yAxis || 0 : 0;
+    if (handActive) {
+      axisX = handX;
+      axisY = handY;
+    }
+
+    if (Math.abs(axisX) > 0.15 || Math.abs(axisY) > 0.15) {
+      const heading = facingOf(q) + origin.rotation.y;
+      const forwardX = -Math.sin(heading);
+      const forwardZ = -Math.cos(heading);
+      const step = MOVE_SPEED * delta;
+      origin.position.x += (forwardX * -axisY + -forwardZ * axisX) * step;
+      origin.position.z += (forwardZ * -axisY + forwardX * axisX) * step;
+    }
+
+    const turn = Math.cos(origin.rotation.y);
+    const sine = Math.sin(origin.rotation.y);
+    boundaryState.cx = origin.position.x + boundaryState.ax * turn + boundaryState.az * sine;
+    boundaryState.cz = origin.position.z - boundaryState.ax * sine + boundaryState.az * turn;
+    const wasOutside = boundaryState.distance > BOUNDARY_RADIUS;
+    boundaryState.distance = Math.hypot(a.x - boundaryState.ax, a.z - boundaryState.az);
+    if (boundaryState.distance > BOUNDARY_RADIUS && !wasOutside) {
+      [left, right].forEach((source) => {
+        try {
+          const actuator = source && source.inputSource && source.inputSource.gamepad
+            ? source.inputSource.gamepad.hapticActuators && source.inputSource.gamepad.hapticActuators[0]
+            : null;
+          if (actuator && actuator.pulse) actuator.pulse(0.5, 150);
+        } catch (error) {
+        }
+      });
     }
 
     const h = headWorld(origin, a);
@@ -1155,7 +1388,7 @@ const XRRig = ({ originRef, maxT }) => {
       origin.position.z += excess * tangent.x;
     }
 
-    const clamped = Math.min(maxT, Math.max(MIN_T, t));
+    const clamped = Math.min(stopT, Math.max(XR_MIN_T, t));
     if (clamped !== t) {
       const push = (clamped - t) / Math.abs(tangent.z);
       origin.position.x += tangent.x * push;
@@ -1166,12 +1399,48 @@ const XRRig = ({ originRef, maxT }) => {
   return null;
 };
 
-const VRScene = ({ items }) => {
+const AutoClose = ({ t, maxT, onLeave }) => {
+  const gl = useThree((state) => state.gl);
+  const camera = useThree((state) => state.camera);
+  const head = useMemo(() => new Vector3(), []);
+  const fired = useRef(false);
+  const armed = useRef(false);
+  const frames = useRef(0);
+
+  useFrame(() => {
+    frames.current += 1;
+    if (fired.current || frames.current % 6 !== 0) return;
+    const cam = gl.xr.isPresenting ? gl.xr.getCamera() : camera;
+    cam.getWorldPosition(head);
+    const current = nearestParam(head.x, head.z, t, maxT);
+    const inside = current <= t + CLOSE_AHEAD && current >= t - CLOSE_BEHIND;
+
+    if (inside) {
+      armed.current = true;
+      return;
+    }
+    if (armed.current || Math.abs(current - t) > CLOSE_FAR) {
+      fired.current = true;
+      onLeave();
+    }
+  });
+
+  return null;
+};
+
+const VRScene = ({ items, onExit }) => {
   const originRef = useRef();
   const session = useXR((state) => state.session);
   const glow = useGlowTexture();
   const [active, setActive] = useState(null);
-  const [introDone, setIntroDone] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [popupMode, setPopupMode] = useState('click');
+  const [introOpen, setIntroOpen] = useState(true);
+  const [introKey, setIntroKey] = useState(0);
+  const [introSpot, setIntroSpot] = useState(null);
+  const [introFromInfo, setIntroFromInfo] = useState(false);
+  const sceneGl = useThree((state) => state.gl);
+  const sceneCamera = useThree((state) => state.camera);
   const [reach, setReach] = useState(START_T + LOOKAHEAD);
   const reachRef = useRef(START_T + LOOKAHEAD);
   const gl = useThree((state) => state.gl);
@@ -1199,8 +1468,42 @@ const VRScene = ({ items }) => {
   }, []);
 
   useEffect(() => {
-    setIntroDone(false);
+    setIntroSpot(null);
+    setIntroFromInfo(false);
+    setIntroKey((value) => value + 1);
+    setIntroOpen(true);
   }, [session]);
+
+  useEffect(() => {
+    if (!items.length) return undefined;
+    return preloadProjects(items);
+  }, [items]);
+
+  useEffect(() => {
+    preloadClick();
+    enterVRMusic();
+    return () => {
+      leaveVRMusic();
+      focusState.request = null;
+      focusState.fade = 0;
+      focusState.hold = 0;
+    };
+  }, []);
+
+  const reopenIntro = () => {
+    const cam = sceneGl.xr.isPresenting ? sceneGl.xr.getCamera() : sceneCamera;
+    const position = new Vector3();
+    const direction = new Vector3();
+    cam.getWorldPosition(position);
+    cam.getWorldDirection(direction);
+    direction.y = 0;
+    if (direction.lengthSq() < 0.0001) direction.set(0, 0, -1);
+    direction.normalize();
+    setIntroSpot([position.x + direction.x * INTRO_DISTANCE, INTRO_HEIGHT, position.z + direction.z * INTRO_DISTANCE]);
+    setIntroFromInfo(true);
+    setIntroKey((value) => value + 1);
+    setIntroOpen(true);
+  };
 
   useLayoutEffect(() => {
     const origin = originRef.current;
@@ -1219,14 +1522,49 @@ const VRScene = ({ items }) => {
   const endT = FIRST_T + (pairs - 1) * SPACING_T + BAY_AFTER + END_MARGIN;
 
   const endPoint = pathPoint(endT - 0.04);
-  const introSpot = pathPoint(START_T + INTRO_DISTANCE);
+  const startSpot = pathPoint(START_T + INTRO_DISTANCE);
 
   const popup = useMemo(() => {
     if (active === null || !items[active]) return null;
     const side = itemSide(active);
-    const spot = offsetPoint(itemT(active) + 1.1, side * (HALF_WIDTH - POPUP_OUT));
+    const spot =
+      popupMode === 'focus'
+        ? offsetPoint(itemT(active) + CARD_AHEAD, side * CARD_LATERAL)
+        : offsetPoint(itemT(active) + 1.1, side * (HALF_WIDTH - POPUP_OUT));
     return { item: items[active], position: [spot.x, POPUP_HEIGHT, spot.z] };
-  }, [active, items]);
+  }, [active, items, popupMode]);
+
+  const focusOn = (index) => {
+    const side = itemSide(index);
+    const t = itemT(index);
+    const viewT = t + VIEW_AHEAD;
+    const viewer = pathPoint(viewT);
+    const frame = offsetPoint(t, side * (HALF_WIDTH - WALL_INSET));
+    const card = offsetPoint(t + CARD_AHEAD, side * CARD_LATERAL);
+    const toFrame = Math.atan2(-(frame.x - viewer.x), -(frame.z - viewer.z));
+    const toCard = Math.atan2(-(card.x - viewer.x), -(card.z - viewer.z));
+    const heading = toFrame + wrapAngle(toCard - toFrame) / 2;
+    const distance = Math.hypot(card.x - viewer.x, card.z - viewer.z);
+    const lookY = (FRAME_CENTER_Y + POPUP_HEIGHT) / 2;
+    const alreadyOpen = active === index && !closing && popupMode === 'focus';
+
+    if (!alreadyOpen) {
+      setActive(null);
+      setClosing(false);
+    }
+
+    focusState.request = {
+      viewT,
+      heading,
+      pitch: Math.atan2(lookY - EYE_HEIGHT, distance),
+      onArrive: () => {
+        if (alreadyOpen) return;
+        setPopupMode('focus');
+        setClosing(false);
+        setActive(index);
+      },
+    };
+  };
 
   const chandeliers = useMemo(
     () =>
@@ -1246,7 +1584,8 @@ const VRScene = ({ items }) => {
         <XROrigin />
       </group>
       <DesktopRig minT={MIN_T} maxT={endT - 3} />
-      <XRRig originRef={originRef} maxT={endT} />
+      <XRRig originRef={originRef} maxT={endT} stopT={endT - END_STOP} />
+      <Boundary />
 
       <Hall length={endT} />
       <EndPiece position={[endPoint.x, 0, endPoint.z]} rotation={[0, headingAt(endT), 0]} />
@@ -1262,19 +1601,53 @@ const VRScene = ({ items }) => {
           glow={glow}
           isLast={Math.floor(index / 2) === pairs - 1}
           loadPhoto={itemT(index) <= reach}
-          onSelect={(picked) => setActive((current) => (current === picked ? null : picked))}
+          onSelect={(picked) => {
+            if (active === picked) {
+              setClosing(true);
+            } else {
+              setClosing(false);
+              setPopupMode('click');
+              setActive(picked);
+            }
+          }}
+          onFocus={focusOn}
         />
       ))}
 
-      {!introDone && (
+      {introOpen && (
         <VRIntro
-          key={session ? 'xr' : 'preview'}
-          position={[introSpot.x, INTRO_HEIGHT, introSpot.z]}
-          onDone={() => setIntroDone(true)}
+          key={introKey}
+          fromInfo={introFromInfo}
+          position={introSpot || [startSpot.x, INTRO_HEIGHT, startSpot.z]}
+          onDone={() => setIntroOpen(false)}
         />
       )}
+      <InfoButton
+        onOpen={() => {
+          if (!introOpen) reopenIntro();
+        }}
+      />
+      <CloseButton
+        onClose={() => {
+          if (onExit) onExit();
+        }}
+      />
+      <FocusFade />
 
-      {popup && <ProjectPopup key={popup.item.gallery_id} item={popup.item} position={popup.position} onClose={() => setActive(null)} />}
+      {popup && (
+        <ProjectPopup
+          key={popup.item.gallery_id}
+          item={popup.item}
+          position={popup.position}
+          closing={closing}
+          onClose={() => setClosing(true)}
+          onExited={() => {
+            setActive(null);
+            setClosing(false);
+          }}
+        />
+      )}
+      {popup && !closing && <AutoClose t={itemT(active)} maxT={endT} onLeave={() => setClosing(true)} />}
     </>
   );
 };

@@ -1,7 +1,12 @@
 import { supabase } from '../../supabaseClient';
+import { loadImage } from './frameAnalysis';
+import { sbImg } from '../../utils/supabaseImage';
 
 const IMAGE_BUCKET = 'projects';
 const IMAGE_COUNT = 8;
+const THUMB_W = 480;
+const THUMB_H = 363;
+const VIDEO_PATTERN = /\.(mp4|webm|mov|m4v|ogv|ogg|avi|mkv|m3u8)(\?|#|$)|^data:video|\/video\//i;
 const FIELDS =
   'project_id, title, slug, description, image_url, project_details (*, project_detail_tools (tool_id, tools (tool_id, tool_name, icon_url, display_order)))';
 
@@ -42,8 +47,6 @@ const extractTools = (detail) => {
     })
     .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
 };
-
-const cache = new Map();
 
 const fetchOne = async (column, value) => {
   const { data } = await supabase.from('projects').select(FIELDS).eq(column, value).limit(1);
@@ -89,7 +92,10 @@ const findProject = async (item) => {
 
 const build = (project) => {
   const detail = (Array.isArray(project.project_details) ? project.project_details[0] : project.project_details) || {};
-  const shots = Array.from({ length: IMAGE_COUNT }, (_, i) => resolveImage(detail[`image_${i + 1}_url`])).filter(Boolean);
+  const shots = Array.from({ length: IMAGE_COUNT }, (_, i) => resolveImage(detail[`image_${i + 1}_url`]))
+    .filter(Boolean)
+    .filter((url) => !VIDEO_PATTERN.test(url))
+    .map((url) => sbImg(url, 640));
 
   return {
     status: 'ready',
@@ -104,11 +110,96 @@ const build = (project) => {
   };
 };
 
-export const loadProjectInfo = async (item) => {
-  if (cache.has(item.gallery_id)) return cache.get(item.gallery_id);
+const infoCache = new Map();
 
-  const project = await findProject(item);
-  const result = project ? build(project) : { status: 'missing' };
-  cache.set(item.gallery_id, result);
-  return result;
+export const loadProjectInfo = (item) => {
+  if (infoCache.has(item.gallery_id)) return infoCache.get(item.gallery_id);
+
+  const request = (async () => {
+    const project = await findProject(item);
+    return project ? build(project) : { status: 'missing' };
+  })();
+
+  infoCache.set(item.gallery_id, request);
+  request.catch(() => infoCache.delete(item.gallery_id));
+  return request;
+};
+
+const thumbCache = new Map();
+
+const loadThumb = (src) => {
+  if (thumbCache.has(src)) return thumbCache.get(src);
+
+  const request = loadImage(src)
+    .then((image) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = THUMB_W;
+      canvas.height = THUMB_H;
+      const ctx = canvas.getContext('2d');
+      const width = image.naturalWidth || image.width;
+      const height = image.naturalHeight || image.height;
+      const scale = Math.max(THUMB_W / width, THUMB_H / height);
+      const dw = width * scale;
+      const dh = height * scale;
+      ctx.drawImage(image, (THUMB_W - dw) / 2, (THUMB_H - dh) / 2, dw, dh);
+      return canvas;
+    })
+    .catch(() => {
+      thumbCache.delete(src);
+      return null;
+    });
+
+  thumbCache.set(src, request);
+  return request;
+};
+
+const cardCache = new Map();
+const cardReady = new Map();
+
+export const getCardIfReady = (item) => cardReady.get(item.gallery_id) || null;
+
+export const loadProjectCard = (item) => {
+  if (cardCache.has(item.gallery_id)) return cardCache.get(item.gallery_id);
+
+  const request = (async () => {
+    const info = await loadProjectInfo(item);
+    const thumbs = info.status === 'ready' ? await Promise.all(info.shots.map(loadThumb)) : [];
+    const card = { info, thumbs };
+    cardReady.set(item.gallery_id, card);
+    return card;
+  })();
+
+  cardCache.set(item.gallery_id, request);
+  request.catch(() => cardCache.delete(item.gallery_id));
+  return request;
+};
+
+const whenIdle = (task) => {
+  if (typeof window !== 'undefined' && window.requestIdleCallback) {
+    window.requestIdleCallback(task, { timeout: 3000 });
+  } else {
+    setTimeout(task, 400);
+  }
+};
+
+export const preloadProjects = (items) => {
+  const queue = items.slice();
+  let cancelled = false;
+
+  const next = () => {
+    if (cancelled || !queue.length) return;
+    const item = queue.shift();
+    loadProjectCard(item)
+      .catch(() => {})
+      .then(() => {
+        if (!cancelled) setTimeout(() => whenIdle(next), 300);
+      });
+  };
+
+  const start = setTimeout(() => whenIdle(next), 1500);
+
+  return () => {
+    cancelled = true;
+    clearTimeout(start);
+  };
 };

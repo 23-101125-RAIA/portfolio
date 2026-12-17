@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 
 const PIXELS_PER_METER = 900;
@@ -25,6 +25,7 @@ const wrapLines = (ctx, text, maxPixels) => {
 const VRText = ({
   text,
   font,
+  weight = '',
   size,
   color,
   maxWidth = 2.6,
@@ -32,14 +33,17 @@ const VRText = ({
   anchorY = 'top',
   lineHeight = 1.3,
   position = [0, 0, 0],
+  onSize,
 }) => {
   const [label, setLabel] = useState(null);
+  const sizeCallback = useRef(onSize);
+  sizeCallback.current = onSize;
 
   useEffect(() => {
     let active = true;
     let texture = null;
     const pixels = size * PIXELS_PER_METER;
-    const fontSpec = `${pixels}px ${font}`;
+    const fontSpec = `${weight ? `${weight} ` : ''}${pixels}px ${font}`;
 
     document.fonts
       .load(fontSpec)
@@ -75,18 +79,20 @@ const VRText = ({
         texture.colorSpace = SRGBColorSpace;
         texture.anisotropy = 8;
 
-        setLabel({
+        const measured = {
           texture,
           width: canvas.width / PIXELS_PER_METER,
           height: canvas.height / PIXELS_PER_METER,
-        });
+        };
+        setLabel(measured);
+        if (sizeCallback.current) sizeCallback.current(measured.width, measured.height);
       });
 
     return () => {
       active = false;
       if (texture) texture.dispose();
     };
-  }, [text, font, size, color, maxWidth, align, lineHeight]);
+  }, [text, font, weight, size, color, maxWidth, align, lineHeight]);
 
   if (!label) return null;
 

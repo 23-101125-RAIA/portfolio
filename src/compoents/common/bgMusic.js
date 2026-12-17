@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import bgMusic from '../../assets/audio/sonican-enchanted-fantasy-356791.mp3';
 
 const MUTE_KEY = 'bg-music-muted';
+const BASE_VOLUME = 0.4;
 
 const readMuted = () => {
     try {
@@ -18,6 +19,12 @@ let started = false;
 let inited = false;
 let armed = false;
 let on = false;
+let duckLevel = 1;
+let duckTarget = 1;
+let duckUntil = 0;
+let duckTimer = null;
+let sceneLevel = 1;
+let sceneCurrent = 1;
 
 const listeners = new Set();
 
@@ -30,7 +37,7 @@ const getAudio = () => {
     if (!audio) {
         audio = new Audio(bgMusic);
         audio.loop = true;
-        audio.volume = 0.4;
+        audio.volume = BASE_VOLUME * duckLevel * sceneCurrent;
         audio.preload = 'auto';
     }
     return audio;
@@ -71,6 +78,37 @@ function sync() {
 
     emit();
 }
+
+const stepDuck = () => {
+    const now = performance.now();
+    const active = now < duckUntil;
+    const goal = active ? duckTarget : 1;
+    const speed = goal < duckLevel ? 0.45 : 0.08;
+    duckLevel += (goal - duckLevel) * speed;
+    if (Math.abs(goal - duckLevel) < 0.005) duckLevel = goal;
+    sceneCurrent += (sceneLevel - sceneCurrent) * 0.05;
+    if (Math.abs(sceneLevel - sceneCurrent) < 0.003) sceneCurrent = sceneLevel;
+    if (audio) audio.volume = BASE_VOLUME * duckLevel * sceneCurrent;
+
+    if (active || duckLevel < 1 || sceneCurrent !== sceneLevel) {
+        duckTimer = setTimeout(stepDuck, 16);
+    } else {
+        duckTimer = null;
+        duckTarget = 1;
+    }
+};
+
+export const duckMusic = (level = 0.3, duration = 600) => {
+    const now = performance.now();
+    duckTarget = now < duckUntil ? Math.min(duckTarget, level) : level;
+    duckUntil = Math.max(duckUntil, now + duration);
+    if (!duckTimer) stepDuck();
+};
+
+export const setMusicLevel = (level = 1) => {
+    sceneLevel = Math.min(1, Math.max(0, level));
+    if (!duckTimer) stepDuck();
+};
 
 export const initMusic = () => {
     if (inited) return;
