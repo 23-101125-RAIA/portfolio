@@ -100,18 +100,21 @@ const HotelIntro = ({ leaving = false, onEnter, onExited }) => {
             if (tweenRef.current) tweenRef.current.kill();
             rig.current.doorTarget = clamp(rig.current.doorTarget + v);
         };
+        const rotated = window.matchMedia('(min-width: 320px) and (max-width: 1024px)');
         let lastY = null;
+        const readY = (t) => (rotated.matches ? -t.clientX : t.clientY);
         const onWheel = (e) => {
             e.preventDefault();
             bump((e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY) / 1500);
         };
         const onTouchStart = (e) => {
-            lastY = e.touches[0].clientY;
+            lastY = readY(e.touches[0]);
         };
         const onTouchMove = (e) => {
             e.preventDefault();
-            const y = e.touches[0].clientY;
-            if (lastY !== null) bump((lastY - y) / (window.innerHeight * 1.6));
+            const y = readY(e.touches[0]);
+            const span = rotated.matches ? window.innerWidth : window.innerHeight;
+            if (lastY !== null) bump((lastY - y) / (span * 1.6));
             lastY = y;
         };
         const onKey = (e) => {
@@ -146,6 +149,7 @@ const HotelIntro = ({ leaving = false, onEnter, onExited }) => {
             <Canvas
                 className="hotel-intro__canvas"
                 dpr={[1, 1.75]}
+                resize={{ offsetSize: true }}
                 camera={{ fov: 56, near: 0.1, far: 500, position: [0, 130, 105] }}
                 gl={{ antialias: true, powerPreference: 'high-performance' }}
             >
