@@ -11,13 +11,9 @@
     cursor: grabbing;
 }
 
-.peel svg {
+.peel-canvas {
+    position: absolute;
     display: block;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-}
-
-.peel-hint {
+    max-width: none;
     pointer-events: none;
 }

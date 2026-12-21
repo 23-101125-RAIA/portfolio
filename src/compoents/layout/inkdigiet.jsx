@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import './inkdigiet.css';
+import { localRect, toLocalPoint } from '../../utils/screen';
 
 const InkDigit = ({ children }) => {
   const ref = useRef(null);
@@ -59,19 +60,21 @@ const InkDigit = ({ children }) => {
 
   const enter = (e) => {
     const s = sim.current;
-    const rect = ref.current.getBoundingClientRect();
+    const rect = localRect(ref.current);
+    const point = toLocalPoint(e.clientX, e.clientY);
     s.hover = true;
-    s.target = e.clientY - rect.top;
-    s.lastX = e.clientX;
+    s.target = point.y - rect.top;
+    s.lastX = point.x;
     start();
   };
 
   const move = (e) => {
     const s = sim.current;
-    const rect = ref.current.getBoundingClientRect();
-    s.target = e.clientY - rect.top;
-    if (s.lastX !== null) s.drift += (e.clientX - s.lastX) * 0.05;
-    s.lastX = e.clientX;
+    const rect = localRect(ref.current);
+    const point = toLocalPoint(e.clientX, e.clientY);
+    s.target = point.y - rect.top;
+    if (s.lastX !== null) s.drift += (point.x - s.lastX) * 0.05;
+    s.lastX = point.x;
     start();
   };
 

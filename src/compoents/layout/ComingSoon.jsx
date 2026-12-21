@@ -4,6 +4,7 @@ import './ComingSoon.css';
 
 import pocketWatchImg from '../../assets/imgs/pocket-watch.webp';
 import VintageButton from '../common/VintageButton';
+import { localRect, toLocalPoint } from '../../utils/screen';
 
 const TITLE = 'Coming Soon';
 
@@ -79,11 +80,12 @@ const ComingSoon = ({ onBack }) => {
 
   const dragTo = (event) => {
     const physics = physicsRef.current;
-    const drop = dropRef.current.getBoundingClientRect();
+    const drop = localRect(dropRef.current);
     const pivotX = drop.left + drop.width / 2;
     const pivotY = drop.top;
-    const dx = event.clientX - pivotX;
-    const dy = Math.max(event.clientY - pivotY, 20);
+    const point = toLocalPoint(event.clientX, event.clientY);
+    const dx = point.x - pivotX;
+    const dy = Math.max(point.y - pivotY, 20);
 
     let angle = Math.atan2(-dx, dy);
     angle = Math.max(-MAX_ANGLE * DEG, Math.min(MAX_ANGLE * DEG, angle));

@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import HotelScene from './HotelScene';
 import VintageButtonSecondary from '../common/VintageButtonSecondary';
 import './HotelIntro.css';
+import { isTouch, localRect, swipeForward, toLocalPoint } from '../../utils/screen';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (v) => v * v * (3 - 2 * v);
@@ -16,6 +17,7 @@ const HotelIntro = ({ leaving = false, onEnter, onExited }) => {
     const phaseRef = useRef('street');
     const rig = useRef({ door: 0, doorTarget: 0, fly: 0 });
     const flyDoneRef = useRef(false);
+    const [dpr] = useState(() => (isTouch() ? [1, 1.25] : [1, 1.75]));
     const [ready, setReady] = useState(false);
     const [phase, setPhase] = useState('street');
     const [fontsReady, setFontsReady] = useState(false);
@@ -100,19 +102,19 @@ const HotelIntro = ({ leaving = false, onEnter, onExited }) => {
             if (tweenRef.current) tweenRef.current.kill();
             rig.current.doorTarget = clamp(rig.current.doorTarget + v);
         };
-        let lastY = null;
+        let last = null;
         const onWheel = (e) => {
             e.preventDefault();
             bump((e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY) / 1500);
         };
         const onTouchStart = (e) => {
-            lastY = e.touches[0].clientY;
+            last = toLocalPoint(e.touches[0].clientX, e.touches[0].clientY);
         };
         const onTouchMove = (e) => {
             e.preventDefault();
-            const y = e.touches[0].clientY;
-            if (lastY !== null) bump((lastY - y) / (window.innerHeight * 1.6));
-            lastY = y;
+            const point = toLocalPoint(e.touches[0].clientX, e.touches[0].clientY);
+            if (last) bump(swipeForward(last, point) / (localRect(el).height * 1.6));
+            last = point;
         };
         const onKey = (e) => {
             if (['ArrowDown', 'PageDown', ' '].includes(e.key)) {
@@ -145,7 +147,9 @@ const HotelIntro = ({ leaving = false, onEnter, onExited }) => {
         <div ref={rootRef} className={`hotel-intro${leaving ? ' is-leaving' : ''}`}>
             <Canvas
                 className="hotel-intro__canvas"
-                dpr={[1, 1.75]}
+                dpr={dpr}
+                resize={{ offsetSize: true, scroll: false }}
+                frameloop={leaving ? 'never' : 'always'}
                 camera={{ fov: 56, near: 0.1, far: 500, position: [0, 130, 105] }}
                 gl={{ antialias: true, powerPreference: 'high-performance' }}
             >

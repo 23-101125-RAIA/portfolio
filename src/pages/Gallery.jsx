@@ -3,6 +3,7 @@ import './Gallery.css';
 import '../genarel.css';
 
 import Chandelier from '../assets/imgs/Chandelier.webm';
+import chandelierImage from '../assets/imgs/Chandelier-alpha.webp';
 
 import Header from '../compoents/layout/Header';
 import Footer from '../compoents/layout/Footer';
@@ -18,6 +19,7 @@ import {
   getFrame,
   toPercent,
 } from '../compoents/layout/galleryLayout.js';
+import AlphaVideo from '../compoents/common/AlphaVideo';
 import VintageButton from '../compoents/common/VintageButton';
 import VintageButtonSecondary from '../compoents/common/VintageButtonSecondary';
 
@@ -42,14 +44,15 @@ const Gallery = () => {
     timer.current = setTimeout(() => setPhase('tunnel'), ENTER_DURATION);
   };
 
+  const slots = FRAME_SLOTS.map((slot, index) => ({ ...slot, id: `slot-${index}` })).slice(
+    0,
+    loading || items.length === 0 ? FRAME_SLOTS.length : items.length
+  );
+
   const exitGallery = () => setPhase('idle');
 
   const openVR = () => {
     window.open(VR_URL, '_blank', 'noopener,noreferrer');
-  };
-
-  const slowDownChandelier = (e) => {
-    e.currentTarget.playbackRate = CHANDELIER_SPEED;
   };
 
   return (
@@ -58,14 +61,11 @@ const Gallery = () => {
 
       <main className={`gallery-hero ${phase === 'entering' ? 'is-entering' : ''}`}>
         <div className="gallery-stage" style={{ aspectRatio: HERO_ASPECT }}>
-          <video
+          <AlphaVideo
             className="gallery-chandelier"
             src={Chandelier}
-            autoPlay
-            loop
-            muted
-            playsInline
-            onLoadedMetadata={slowDownChandelier}
+            image={chandelierImage}
+            rate={CHANDELIER_SPEED}
           />
 
           {DECOR.map((d, i) => {
@@ -92,8 +92,8 @@ const Gallery = () => {
             );
           })}
 
-          {items.slice(0, FRAME_SLOTS.length).map((item, i) => {
-            const slot = FRAME_SLOTS[i];
+          {slots.map((slot, i) => {
+            const item = items[i];
             const box = toPercent(slot);
             const flyX = (box.left + box.width / 2 - 50) * 1.2;
             const flyY = box.top - 40;
@@ -101,10 +101,10 @@ const Gallery = () => {
 
             return (
               <GalleryFrame
-                key={item.gallery_id}
+                key={slot.id}
                 frame={getFrame(i)}
-                photo={item.image_url}
-                alt={item.title}
+                photo={item ? item.image_url : null}
+                alt={item ? item.title : ''}
                 className="gallery-hero__frame"
                 onClick={() => enterGallery(i)}
                 style={{

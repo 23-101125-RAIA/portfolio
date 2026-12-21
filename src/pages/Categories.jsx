@@ -1,18 +1,21 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import './Categories.css';
 import '../genarel.css';
+import { getScrollTop, localRect, lockPageScroll, scrollPageTo } from '../utils/screen';
 import { supabase } from '../supabaseClient';
 
 import Header from '../compoents/layout/Header';
 import Footer from '../compoents/layout/Footer';
 
 import lanternVideo from '../assets/imgs/lantern.webm';
+import lanternImage from '../assets/imgs/lantern-alpha.webp';
 import dividerImg from '../assets/imgs/divider.webp';
 import cabinetImg from '../assets/imgs/cabinet.webp';
 import keyImg from '../assets/imgs/key.webp';
 import sunImg from '../assets/imgs/hanging-tag.webp';
 import scriptImg from '../assets/imgs/writings.webp';
 import ComingSoon from '../compoents/layout/ComingSoon';
+import AlphaVideo from '../compoents/common/AlphaVideo';
 import VintageButton from '../compoents/common/VintageButton';
 import VintageButtonSecondary from '../compoents/common/VintageButtonSecondary';
 
@@ -87,8 +90,10 @@ const Catagorys = () => {
     const gap = window.innerWidth - root.clientWidth;
     root.style.overflow = 'hidden';
     root.style.paddingRight = `${gap}px`;
+    const unlock = lockPageScroll();
 
     return () => {
+      unlock();
       root.style.overflow = '';
       root.style.paddingRight = '';
     };
@@ -100,11 +105,11 @@ const Catagorys = () => {
       return;
     }
 
-    window.scrollTo({ top: comingSoon ? 0 : pageScrollRef.current, behavior: 'instant' });
+    scrollPageTo(comingSoon ? 0 : pageScrollRef.current);
   }, [comingSoon]);
 
   useLayoutEffect(() => {
-    if (docked) window.scrollTo({ top: 0, behavior: 'instant' });
+    if (docked) scrollPageTo(0);
   }, [docked]);
 
   useLayoutEffect(() => {
@@ -123,8 +128,8 @@ const Catagorys = () => {
     fly.style.transition = 'none';
     fly.style.transform = 'none';
 
-    const to = fly.getBoundingClientRect();
-    const from = small.getBoundingClientRect();
+    const to = localRect(fly);
+    const from = localRect(small);
     const scale = from.height / to.height;
 
     fly.style.transform = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${scale})`;
@@ -137,7 +142,7 @@ const Catagorys = () => {
       setDetailOpen(true);
       setZoomed(true);
       timerRef.current = setTimeout(() => {
-        savedScrollRef.current = window.scrollY;
+        savedScrollRef.current = getScrollTop();
         setDocked(true);
         busyRef.current = false;
       }, FLY_MS);
@@ -146,23 +151,13 @@ const Catagorys = () => {
     return () => cancelAnimationFrame(frame);
   }, [flight]);
 
-  const handleLeftLanternReady = (event) => {
-    event.currentTarget.playbackRate = LANTERN_SPEED;
-  };
-
-  const handleRightLanternReady = (event) => {
-    const video = event.currentTarget;
-    video.playbackRate = LANTERN_SPEED;
-    if (video.duration) video.currentTime = video.duration / 2;
-  };
-
   const computeOrigin = (id) => {
     const cabinet = cabinetRef.current;
     const keyEl = keyRefs.current[id];
     if (!cabinet || !keyEl) return '50% 50%';
 
-    const cabinetRect = cabinet.getBoundingClientRect();
-    const keyRect = keyEl.getBoundingClientRect();
+    const cabinetRect = localRect(cabinet);
+    const keyRect = localRect(keyEl);
     const x = keyRect.left + keyRect.width / 2 - cabinetRect.left;
     const y = keyRect.top + keyRect.height / 2 - cabinetRect.top;
 
@@ -172,7 +167,7 @@ const Catagorys = () => {
   const openCategory = (category) => {
     if (category.slug === 'graduation') {
       setMenuOpen(false);
-      pageScrollRef.current = window.scrollY;
+      pageScrollRef.current = getScrollTop();
       setComingSoon(true);
       return;
     }
@@ -203,7 +198,7 @@ const Catagorys = () => {
   useLayoutEffect(() => {
     if (!closeTick || !selected) return;
 
-    window.scrollTo({ top: savedScrollRef.current, behavior: 'instant' });
+    scrollPageTo(savedScrollRef.current);
 
     const fly = flyRef.current;
     const small = keyRefs.current[selected.category_id];
@@ -212,8 +207,8 @@ const Catagorys = () => {
     setMenuOpen(false);
 
     if (fly && small) {
-      const to = fly.getBoundingClientRect();
-      const from = small.getBoundingClientRect();
+      const to = localRect(fly);
+      const from = localRect(small);
       const scale = from.height / to.height;
       fly.style.transform = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${scale})`;
     }
@@ -249,23 +244,18 @@ const Catagorys = () => {
         <img className="cat-script cat-script-right" src={scriptImg} alt="" />
         <img className="cat-script cat-script-left" src={scriptImg} alt="" />
 
-        <video
+        <AlphaVideo
           className="cat-lantern cat-lantern-left"
           src={lanternVideo}
-          autoPlay
-          loop
-          muted
-          playsInline
-          onLoadedMetadata={handleLeftLanternReady}
+          image={lanternImage}
+          rate={LANTERN_SPEED}
         />
-        <video
+        <AlphaVideo
           className="cat-lantern cat-lantern-right"
           src={lanternVideo}
-          autoPlay
-          loop
-          muted
-          playsInline
-          onLoadedMetadata={handleRightLanternReady}
+          image={lanternImage}
+          rate={LANTERN_SPEED}
+          startAt={0.5}
         />
 
         <section className="cat-view cat-grid-view" aria-hidden={zoomed}>

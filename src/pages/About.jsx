@@ -18,6 +18,7 @@ import cardFrontThree from '../assets/imgs/card-front-3.webp';
 import fleurImage from '../assets/imgs/fleur.webp';
 import VintageButtonSecondary from '../compoents/common/VintageButtonSecondary';
 import VintageButton from '../compoents/common/VintageButton';
+import { localRect, toLocalPoint } from '../utils/screen';
 
 const CV_LINK = '';
 
@@ -122,10 +123,10 @@ const useLocketDrag = (wrapRef) => {
     const measure = () => {
       const previous = wrap.style.rotate;
       wrap.style.rotate = 'none';
-      const wrapRect = wrap.getBoundingClientRect();
+      const wrapRect = localRect(wrap);
 
       if (!physics.origin || (physics.angle === 0 && physics.velocity === 0)) {
-        const swingRect = swing.getBoundingClientRect();
+        const swingRect = localRect(swing);
         const [originX, originY] = getComputedStyle(swing).transformOrigin.split(' ').map(parseFloat);
         const cssAngle = readCssAngle(swing);
         const dx = swing.offsetWidth / 2 - originX;
@@ -143,8 +144,9 @@ const useLocketDrag = (wrapRef) => {
     };
 
     const dragTo = (event) => {
-      const dx = event.clientX - physics.pivotX;
-      const dy = Math.max(event.clientY - physics.pivotY, 20);
+      const point = toLocalPoint(event.clientX, event.clientY);
+      const dx = point.x - physics.pivotX;
+      const dy = Math.max(point.y - physics.pivotY, 20);
 
       let angle = Math.atan2(-dx, dy) - physics.offset;
       angle = Math.max(-LOCKET_MAX_ANGLE * DEG, Math.min(LOCKET_MAX_ANGLE * DEG, angle));

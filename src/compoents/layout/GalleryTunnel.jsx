@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import GalleryFrame from './GalleryFrame';
 import { getFrame } from './galleryLayout';
+import { isTouch, lockPageScroll, swipeForward, toLocalPoint } from '../../utils/screen';
 import VintageButton from '../common/VintageButton';
 
 const DEPTH_GAP = 650;
@@ -11,23 +12,26 @@ const FOCUS_NEAR = 150;
 const FOCUS_RANGE = 500;
 const MAX_BLUR = 9;
 const DIM_OPACITY = 0.35;
+const TOUCH_DIM_OPACITY = 0.08;
 const VISIBLE_DISTANCE = 1900;
 const REST_OFFSET = 40;
 const SNAP_DELAY = 140;
 
 const clamp01 = (value) => Math.min(1, Math.max(0, value));
 
-const lookAt = (relativeZ) => {
+const lookAt = (relativeZ, maxBlur) => {
   const focus =
     relativeZ >= -FOCUS_NEAR ? 1 : 1 - clamp01((-relativeZ - FOCUS_NEAR) / FOCUS_RANGE);
   const arriving = clamp01((relativeZ + VISIBLE_DISTANCE) / 500);
   const leaving = clamp01((350 - relativeZ) / 250);
-  const blur = (1 - focus) * MAX_BLUR;
+  const blur = (1 - focus) * maxBlur;
+  const dim = maxBlur > 0 ? DIM_OPACITY : TOUCH_DIM_OPACITY;
 
   return {
     focus,
     style: {
-      opacity: arriving * leaving * (DIM_OPACITY + (1 - DIM_OPACITY) * focus),
+      opacity: arriving * leaving * (dim + (1 - dim) * focus),
+      visibility: arriving * leaving > 0.001 ? 'visible' : 'hidden',
       filter: blur > 0.1 ? `blur(${blur.toFixed(1)}px)` : 'none',
     },
   };
@@ -41,6 +45,7 @@ const splitTitle = (title = '') => {
 const restPoint = (index) => (index <= 0 ? 0 : index * DEPTH_GAP - REST_OFFSET);
 
 const GalleryTunnel = ({ items, startIndex = 0, onExit }) => {
+  const [maxBlur] = useState(() => (isTouch() ? 0 : MAX_BLUR));
   const lastIndex = items.length + 1;
   const maxDepth = restPoint(lastIndex);
   const startDepth = restPoint(startIndex + 1);
@@ -50,16 +55,12 @@ const GalleryTunnel = ({ items, startIndex = 0, onExit }) => {
   const current = useRef(Math.max(0, startDepth - DEPTH_GAP));
 
   useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = previous;
-    };
+    return lockPageScroll();
   }, []);
 
   useEffect(() => {
     let frame;
-    let lastTouchY = null;
+    let lastTouch = null;
     let snapTimer = null;
 
     const nearestIndex = () =>
@@ -103,13 +104,13 @@ const GalleryTunnel = ({ items, startIndex = 0, onExit }) => {
     };
 
     const onTouchStart = (e) => {
-      lastTouchY = e.touches[0].clientY;
+      lastTouch = toLocalPoint(e.touches[0].clientX, e.touches[0].clientY);
     };
 
     const onTouchMove = (e) => {
-      const y = e.touches[0].clientY;
-      move((lastTouchY - y) * 3);
-      lastTouchY = y;
+      const point = toLocalPoint(e.touches[0].clientX, e.touches[0].clientY);
+      if (lastTouch) move(swipeForward(lastTouch, point) * 3);
+      lastTouch = point;
     };
 
     const tick = () => {
@@ -136,7 +137,7 @@ const GalleryTunnel = ({ items, startIndex = 0, onExit }) => {
   }, [maxDepth, lastIndex, onExit]);
 
   const endZ = -(items.length + 1) * DEPTH_GAP;
-  const endLook = lookAt(depth + endZ);
+  const endLook = lookAt(depth + endZ, maxBlur);
 
   return (
     <div className="gallery-tunnel" role="dialog" aria-label="Gallery walkthrough">
@@ -145,9 +146,9 @@ const GalleryTunnel = ({ items, startIndex = 0, onExit }) => {
           const z = -(i + 1) * DEPTH_GAP;
           const isRight = i % 2 === 1;
           const { no, name } = splitTitle(item.title);
-          const look = lookAt(depth + z);
+          const look = lookAt(depth + z, maxBlur);
           const drift = (isRight ? 1 : -1) * (1 - look.focus) * DRIFT_VW;
-          const x = `calc(-50% + ${drift.toFixed(2)}vw)`;
+          const x = `calc(-50% + ${(drift / 100).toFixed(4)} * var(--rw))`;
 
           return (
             <article

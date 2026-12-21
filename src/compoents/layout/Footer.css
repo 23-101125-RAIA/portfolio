@@ -194,7 +194,7 @@ color: #58c18e;
   }
 }
 
-@media (min-width: 320px) and (max-width: 599px) {
+@media (min-width: 320px) and (max-width: 599px), (max-width: 1024px) and (max-height: 500px) {
   .footer-card {
     margin: 0 2%;
     gap: 6px 12px;

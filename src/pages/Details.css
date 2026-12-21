@@ -850,6 +850,18 @@
     text-underline-offset: max(2px, calc(4 * var(--u)));
   }
 
+  .details-lb {
+    padding: calc(20 * var(--u));
+  }
+
+  .details-lb-stage {
+    gap: calc(20 * var(--u));
+  }
+
+  .details-lb-img {
+    width: min(calc(var(--rw) * 0.9), calc((var(--rh) - 64px - 70 * var(--u)) * var(--r, 1.5)));
+  }
+
   .details-gallery {
     margin-top: calc(44 * var(--u));
   }

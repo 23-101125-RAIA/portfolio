@@ -9,6 +9,7 @@ import Footer from '../compoents/layout/Footer';
 import lensImg from '../assets/imgs/lens.webp';
 import flowerLeftImg from '../assets/imgs/flower-left.webp';
 import flowerRightImg from '../assets/imgs/flower-right.webp';
+import { localRect, toLocalPoint } from '../utils/screen';
 
 const ZOOM_IN = 1.8;
 const ZOOM_OUT = 0.55;
@@ -216,18 +217,20 @@ function Lens({ zoom, ring, side, symbol, geo, size, sectionRef, children }) {
   const focusY = (dragPos ? dragPos.y : 0) + glassCY;
 
   const onPointerDown = (e) => {
-    const sec = sectionRef.current.getBoundingClientRect();
-    const lens = e.currentTarget.getBoundingClientRect();
-    grab.current = { x: e.clientX - lens.left, y: e.clientY - lens.top };
+    const sec = localRect(sectionRef.current);
+    const lens = localRect(e.currentTarget);
+    const point = toLocalPoint(e.clientX, e.clientY);
+    grab.current = { x: point.x - lens.left, y: point.y - lens.top };
     setDragPos({ x: lens.left - sec.left, y: lens.top - sec.top });
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   const onPointerMove = (e) => {
     if (!dragging) return;
-    const sec = sectionRef.current.getBoundingClientRect();
-    const x = e.clientX - sec.left - grab.current.x;
-    const y = e.clientY - sec.top - grab.current.y;
+    const sec = localRect(sectionRef.current);
+    const point = toLocalPoint(e.clientX, e.clientY);
+    const x = point.x - sec.left - grab.current.x;
+    const y = point.y - sec.top - grab.current.y;
     setDragPos({
       x: Math.max(-glassCX, Math.min(size.w - glassCX, x)),
       y: Math.max(-glassCY, Math.min(size.h - glassCY, y)),

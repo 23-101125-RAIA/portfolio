@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Entrygate from './pages/entrygate';
 import PreloaderProvider from './compoents/layout/PreloaderProvider';
@@ -17,16 +17,22 @@ import Gallery from './pages/Gallery';
 import Projects from './pages/Projects';
 import Catagorys from './pages/Categories';
 import Details from './pages/Details';
+import { attachTouchScroll } from './utils/touchScroll';
 
 
 
 
 
 const Routess = () => {
+  const pageRef = useRef(null);
+
+  useEffect(() => attachTouchScroll(pageRef.current), []);
+
   return (
 
     <BrowserRouter>
-     <PreloaderProvider>
+     <div ref={pageRef} id="page-scroll" className="page-scroll">
+      <PreloaderProvider>
         <Routes>
           <Route path="/" element={<Entrygate />} />
           <Route path="/preloader" element={<Preloader />} />
@@ -45,6 +51,8 @@ const Routess = () => {
           <Route path="/SiteMap" element={<Sitemap />} />
         </Routes>
       </PreloaderProvider>
+     </div>
+     <div id="page-overlay" />
     </BrowserRouter>
   );
 };

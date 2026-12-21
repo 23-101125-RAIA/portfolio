@@ -9,6 +9,7 @@ import Footer from '../compoents/layout/Footer';
 
 import featherImg from '../assets/imgs/feather.webp';
 import dividerImg from '../assets/imgs/divider.webp';
+import { toLocalPoint } from '../utils/screen';
 
 const useReveal = (threshold = 0.2) => {
   const ref = useRef(null);
@@ -46,13 +47,13 @@ const DraggableFrame = ({ src, alt, side, visible }) => {
 
   const handleDown = (e) => {
     e.currentTarget.setPointerCapture(e.pointerId);
-    startX.current = e.clientX - offset;
+    startX.current = toLocalPoint(e.clientX, e.clientY).x - offset;
     setDragging(true);
   };
 
   const handleMove = (e) => {
     if (!dragging) return;
-    setOffset(clamp(e.clientX - startX.current));
+    setOffset(clamp(toLocalPoint(e.clientX, e.clientY).x - startX.current));
   };
 
   const handleUp = () => {

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import './Details.css';
 import '../genarel.css';
+import { getOverlay, lockPageScroll, scrollPageTo } from '../utils/screen';
 import { supabase } from '../supabaseClient';
 import { sbImg } from '../utils/supabaseImage';
 
@@ -193,7 +194,7 @@ const Details = () => {
     let cancelled = false;
     setStatus('loading');
     setLightbox(null);
-    window.scrollTo(0, 0);
+    scrollPageTo(0);
 
     Promise.all([fetchProject(activeSlug), fetchSiblings(category)])
       .then(([found, list]) => {
@@ -285,11 +286,10 @@ const Details = () => {
       if (event.key === 'ArrowRight') step(1);
       if (event.key === 'ArrowLeft') step(-1);
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const unlock = lockPageScroll();
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlock();
       window.removeEventListener('keydown', onKey);
     };
   }, [isOpen, total]);
@@ -602,7 +602,7 @@ const Details = () => {
               </div>
             </div>
           </div>,
-          document.body
+          getOverlay()
         )}
     </div>
   );

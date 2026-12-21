@@ -8,6 +8,7 @@ import holder from '../assets/imgs/holder.webp';
 
 import Header from '../compoents/layout/Header';
 import Footer from '../compoents/layout/Footer';
+import { toLocalPoint } from '../utils/screen';
 
 const PER_PAGE = 4;
 const WIRE_SEGMENTS = 5;
@@ -143,7 +144,7 @@ const Tools = () => {
 
   const handlePointerDown = (e) => {
     if (!canLoop || slide !== 0) return;
-    startX.current = e.clientX;
+    startX.current = toLocalPoint(e.clientX, e.clientY).x;
     setDragX(0);
     setHintX(0);
     setHinting(false);
@@ -155,7 +156,7 @@ const Tools = () => {
   const handlePointerMove = (e) => {
     if (!dragging) return;
     const limit = stageW * 0.95;
-    setDragX(Math.max(-limit, Math.min(limit, e.clientX - startX.current)));
+    setDragX(Math.max(-limit, Math.min(limit, toLocalPoint(e.clientX, e.clientY).x - startX.current)));
   };
 
   const handlePointerUp = () => {

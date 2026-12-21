@@ -68,7 +68,7 @@ const GalleryFrame = ({ frame, photo, alt, className = '', style, onClick }) => 
         className={`gallery-frame ${className}`}
         style={style}
         onClick={onClick}
-        aria-label={`Open ${alt}`}
+        aria-label={alt ? `Open ${alt}` : 'Open gallery'}
       >
         {art}
       </button>

@@ -410,3 +410,9 @@
         animation: none;
     }
 }
+
+@media (max-width: 1365px) and (pointer: coarse) {
+    .contact-input {
+        font-size: 16px;
+    }
+}

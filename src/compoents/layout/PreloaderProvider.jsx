@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { useNavigate } from 'react-router-dom';
 import Preloader from '../../pages/Preloader';
 import { resolvePageName } from './preloaderConfig';
+import { scrollPageTo } from '../../utils/screen';
 import leftDecoration from '../../assets/imgs/left-decoration.webp';
 import rightDecoration from '../../assets/imgs/right-decoration.webp';
 import preloaderCenter from '../../assets/imgs/preloader-center.webp';
@@ -52,7 +53,7 @@ const PreloaderProvider = ({ children }) => {
         const current = sessionRef.current;
         if (!current) return;
         navigate(current.path);
-        window.scrollTo(0, 0);
+        scrollPageTo(0);
         setSession({ ...current, leaving: true });
     }, [navigate]);
 

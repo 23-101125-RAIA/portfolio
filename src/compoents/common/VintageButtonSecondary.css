@@ -135,7 +135,7 @@
   }
 }
 
-@media (min-width: 320px) and (max-width: 599px) {
+@media (min-width: 320px) and (max-width: 599px), (max-width: 1024px) and (max-height: 500px) {
   .vintage-btn-alt {
     height: 32px;
     padding: 0 18px;

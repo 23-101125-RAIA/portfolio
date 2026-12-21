@@ -8,6 +8,7 @@ import Footer from '../compoents/layout/Footer';
 import { supabase } from '../supabaseClient';
 import mirrorFrame from '../assets/imgs/mirror-frame.webp';
 import mirrorArt from '../assets/imgs/mirror-art.webp';
+import { localRect, toLocalPoint } from '../utils/screen';
 
 const PAGE_SLUG = 'mirror-code-experiments';
 const WIDTH = 360;
@@ -428,14 +429,16 @@ const Code = () => {
   };
 
   const toCanvas = (clientX, clientY) => {
-    const rect = canvasRef.current.getBoundingClientRect();
-    return [((clientX - rect.left) / rect.width) * WIDTH, ((clientY - rect.top) / rect.height) * HEIGHT];
+    const rect = localRect(canvasRef.current);
+    const point = toLocalPoint(clientX, clientY);
+    return [((point.x - rect.left) / rect.width) * WIDTH, ((point.y - rect.top) / rect.height) * HEIGHT];
   };
 
   const isOverGlass = (clientX, clientY) => {
-    const rect = glassRef.current.getBoundingClientRect();
-    const nx = (clientX - rect.left - rect.width / 2) / (rect.width / 2);
-    const ny = (clientY - rect.top - rect.height / 2) / (rect.height / 2);
+    const rect = localRect(glassRef.current);
+    const point = toLocalPoint(clientX, clientY);
+    const nx = (point.x - rect.left - rect.width / 2) / (rect.width / 2);
+    const ny = (point.y - rect.top - rect.height / 2) / (rect.height / 2);
     return nx * nx + ny * ny <= 1;
   };
 
@@ -454,15 +457,20 @@ const Code = () => {
 
   const startDrag = (event, id) => {
     event.preventDefault();
-    const move = (e) => setDrag({ id, x: e.clientX, y: e.clientY, over: isOverGlass(e.clientX, e.clientY) });
-    const release = (e) => {
+    const move = (e) => setDrag({ id, ...toLocalPoint(e.clientX, e.clientY), over: isOverGlass(e.clientX, e.clientY) });
+    const stop = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', stop);
       setDrag(null);
+    };
+    const release = (e) => {
+      stop();
       if (isOverGlass(e.clientX, e.clientY)) applyEffect(id, e.clientX, e.clientY);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', stop);
     move(event.nativeEvent);
   };
 

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { resumeMusic, suspendMusic } from '../compoents/common/bgMusic';
 import FlipRow from '../compoents/layout/FlipRow';
@@ -34,20 +34,6 @@ const Preloader = ({
     const audioRef = useRef(null);
     const standalone = !onComplete;
 
-    useLayoutEffect(() => {
-        const root = document.getElementById('root');
-
-        if (!root) {
-            return undefined;
-        }
-
-        root.style.scrollBehavior = 'auto';
-        root.scrollTop = 0;
-
-        return () => {
-            root.style.scrollBehavior = '';
-        };
-    }, []);
 useEffect(() => {
     suspendMusic();
     return () => resumeMusic();
