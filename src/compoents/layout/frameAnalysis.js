@@ -30,7 +30,7 @@ const isLocal = (src) => {
   }
 };
 
-const withBust = (src) => `${src}${src.includes('?') ? '&' : '?'}vr=${Date.now()}`;
+const withBust = (src) => `${src}${src.includes('?') ? '&' : '?'}t=${Date.now()}`;
 
 const fetchBlob = async (src, cache) => {
   const response = await fetch(src, { mode: 'cors', cache });

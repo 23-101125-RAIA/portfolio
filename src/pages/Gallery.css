@@ -663,53 +663,6 @@ button.gallery-frame {
   }
 }
 
-.gallery-vr {
-  position: fixed;
-  inset: 0;
-  z-index: 110;
-  background-color: var(--gallery-bg);
-  animation: gallery-fade 0.45s ease both;
-}
-
-.gallery-vr canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  touch-action: none;
-}
-
-.gallery-vr__close {
-  position: absolute;
-  top: 1.5rem;
-  right: 1.5rem;
-}
-
-.gallery-vr__panel {
-  position: absolute;
-  right: 0;
-  bottom: 2.5rem;
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.8rem;
-  pointer-events: none;
-}
-
-.gallery-vr__panel > * {
-  pointer-events: auto;
-}
-
-.gallery-vr__hint {
-  max-width: 32rem;
-  margin: 0;
-  color: #f4ead0;
-  font-family: 'Philosopher', serif;
-  font-size: 1rem;
-  text-align: center;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
-}
-
 @media (min-width: 320px) and (max-width: 1365px) {
   .gallery-hero {
     padding-bottom: calc(50 * var(--u));
@@ -788,8 +741,7 @@ button.gallery-frame {
 }
 
 @media (min-width: 320px) and (max-width: 1024px) {
-  #root:has(.gallery-tunnel),
-  #root:has(.gallery-vr) {
+  #root:has(.gallery-tunnel) {
     overflow: hidden;
   }
 }

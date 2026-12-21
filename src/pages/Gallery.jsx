@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import './Gallery.css';
 import '../genarel.css';
 
@@ -21,7 +21,7 @@ import {
 import VintageButton from '../compoents/common/VintageButton';
 import VintageButtonSecondary from '../compoents/common/VintageButtonSecondary';
 
-const GalleryVR = lazy(() => import('../compoents/layout/GalleryVR'));
+const VR_URL = 'https://hotelvr.raiayakout.com';
 
 const ENTER_DURATION = 850;
 const CHANDELIER_SPEED = 0.5;
@@ -31,7 +31,6 @@ const Gallery = () => {
   const { items, loading } = useGalleryItems();
   const [phase, setPhase] = useState('idle');
   const [startIndex, setStartIndex] = useState(0);
-  const [vrOpen, setVrOpen] = useState(false);
   const timer = useRef(null);
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -46,8 +45,7 @@ const Gallery = () => {
   const exitGallery = () => setPhase('idle');
 
   const openVR = () => {
-    if (loading || items.length === 0) return;
-    setVrOpen(true);
+    window.open(VR_URL, '_blank', 'noopener,noreferrer');
   };
 
   const slowDownChandelier = (e) => {
@@ -149,12 +147,6 @@ const Gallery = () => {
 
       {phase === 'tunnel' && (
         <GalleryTunnel items={items} startIndex={startIndex} onExit={exitGallery} />
-      )}
-
-      {vrOpen && (
-        <Suspense fallback={null}>
-          <GalleryVR items={items} onExit={() => setVrOpen(false)} />
-        </Suspense>
       )}
     </div>
   );
